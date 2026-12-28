@@ -2,7 +2,7 @@
 Libs/
 
 # Local reference / legacy addon files
-OldAddon/
+Refs/
 
 # Packaging and build outputs
 .release/
