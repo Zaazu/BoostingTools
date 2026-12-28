@@ -14,8 +14,6 @@ local L = {
 	OPTIONS_TRADE_ENABLED_TOOLTIP = "Record completed, cancelled, and failed player trades.",
 
 	OPTIONS_SECTION_MAIL = "Mail Logging",
-	OPTIONS_MAIL_ENABLED = "Log mail",
-	OPTIONS_MAIL_ENABLED_TOOLTIP = "Master toggle for incoming and outgoing mail logging.",
 	OPTIONS_MAIL_LOG_SENT = "Log sent mail",
 	OPTIONS_MAIL_LOG_SENT_TOOLTIP = "Record outgoing mail when sent successfully.",
 	OPTIONS_MAIL_LOG_RECEIVED = "Log received mail",

@@ -117,7 +117,6 @@ function Options:Initialize()
 
 	-- Mail Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_MAIL)
-	RegisterBooleanOption(category, "MAIL_ENABLED", "enabled", mailSettings, L.OPTIONS_MAIL_ENABLED, L.OPTIONS_MAIL_ENABLED_TOOLTIP, "mail.enabled")
 	RegisterBooleanOption(category, "MAIL_LOG_SENT", "logSent", mailSettings, L.OPTIONS_MAIL_LOG_SENT, L.OPTIONS_MAIL_LOG_SENT_TOOLTIP, "mail.logSent")
 	RegisterBooleanOption(category, "MAIL_LOG_RECEIVED", "logReceived", mailSettings, L.OPTIONS_MAIL_LOG_RECEIVED, L.OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP, "mail.logReceived")
 

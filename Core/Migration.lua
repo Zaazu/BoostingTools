@@ -252,7 +252,9 @@ function Migration:RunIfNeeded()
 			db:GetTradeSettings().enabled = global.settings.trade.logTrades
 		end
 		if type(global.settings.mail) == "table" and type(global.settings.mail.logMail) == "boolean" then
-			db:GetMailSettings().enabled = global.settings.mail.logMail
+			local mailSettings = db:GetMailSettings()
+			mailSettings.logSent = global.settings.mail.logMail
+			mailSettings.logReceived = global.settings.mail.logMail
 		end
 		if type(global.settings.minimap) == "table" and type(global.settings.minimap.hide) == "boolean" then
 			db:GetMinimapSettings().hide = global.settings.minimap.hide

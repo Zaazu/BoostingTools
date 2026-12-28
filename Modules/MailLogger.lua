@@ -90,7 +90,7 @@ end
 
 local function CaptureOutgoingMail(receiver, subject, body)
 	local settings = ns.DB:GetMailSettings()
-	if not settings.enabled or not settings.logSent then
+	if not settings.logSent then
 		pendingOutgoing = nil
 		return
 	end
@@ -125,7 +125,7 @@ end
 
 local function CaptureIncomingMail(index, readBodyNow)
 	local settings = ns.DB:GetMailSettings()
-	if not settings.enabled or not settings.logReceived then
+	if not settings.logReceived then
 		return
 	end
 

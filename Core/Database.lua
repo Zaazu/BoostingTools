@@ -58,9 +58,7 @@ function DB:Initialize()
 		tradeSettings.enabled = true
 	end
 
-	if type(mailSettings.enabled) ~= "boolean" then
-		mailSettings.enabled = true
-	end
+	mailSettings.enabled = nil
 	if type(mailSettings.logSent) ~= "boolean" then
 		mailSettings.logSent = true
 	end
