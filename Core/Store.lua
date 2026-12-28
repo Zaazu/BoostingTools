@@ -310,7 +310,7 @@ function Store.IsSystemMail(entry)
 	end
 	if entry.direction == "received" then
 		local sender = entry.sender
-		if type(sender) == "string" and sender ~= "" and not sender:find("-", 1, true) then
+		if type(sender) == "string" and sender ~= "" and (not sender:find("-", 1, true) or sender:find(" ", 1, true)) then
 			return true
 		end
 	end

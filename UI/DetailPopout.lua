@@ -494,7 +494,7 @@ function DetailPopout:UpdateDockMode()
 	else
 		popoutFrame:SetPoint("TOPRIGHT", main, "TOPRIGHT", -6, -62)
 		popoutFrame:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", -6, 30)
-		popoutFrame:SetFrameLevel(main:GetFrameLevel() + 15)
+		popoutFrame:SetFrameLevel(main:GetFrameLevel() + 520)
 	end
 end
 

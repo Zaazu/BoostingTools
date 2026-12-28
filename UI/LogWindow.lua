@@ -526,7 +526,7 @@ local function UpdateFooterGold()
 	local mode = ns.DB:GetUISettings().footerGoldMode or "net"
 	if mode == "inout" then
 		mainFrame.FooterGoldBtn.Text:SetText(string.format(
-			"|cff55e07d%s +|r %s   |cff555964||r   |cffff7870%s -|r %s",
+			"|cff55e07d%s +|r %s   |cff555964|||r   |cffff7870%s -|r %s",
 			L.UI_FOOTER_IN,
 			UIFormat.FormatMoneyExact(inCopper, false),
 			L.UI_FOOTER_OUT,
@@ -1047,6 +1047,8 @@ local function CreateMainWindow()
 		f.PortraitContainer.portrait:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
 	end
 
+	f:SetFrameStrata("HIGH")
+	f:SetToplevel(true)
 	f:SetMovable(true)
 	f:SetResizable(true)
 	f:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT)
@@ -1360,7 +1362,7 @@ local function CreateMainWindow()
 	local toast = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	toast:SetHeight(30)
 	toast:SetPoint("BOTTOM", f, "BOTTOM", 0, 36)
-	toast:SetFrameLevel(f:GetFrameLevel() + 20)
+	toast:SetFrameLevel(f:GetFrameLevel() + 530)
 	toast:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
 		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
