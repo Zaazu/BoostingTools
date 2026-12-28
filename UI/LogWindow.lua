@@ -1071,13 +1071,14 @@ local function CreateMainWindow()
 		f.Inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 30)
 	end
 
-	-- Settings gear button in top-right header next to CloseButton
+	-- Settings gear button in top-right header next to CloseButton (matches CloseButton frameLevel above NineSlice)
 	local settingsBtn = CreateFrame("Button", nil, f)
-	settingsBtn:SetSize(20, 20)
-	settingsBtn:SetPoint("RIGHT", f.CloseButton, "LEFT", -2, 0)
-	settingsBtn:SetNormalAtlas("GM-icon-settings")
-	settingsBtn:SetHighlightAtlas("GM-icon-settings")
-	settingsBtn:GetHighlightTexture():SetAlpha(0.4)
+	settingsBtn:SetSize(25, 25)
+	settingsBtn:SetFrameLevel(f.CloseButton:GetFrameLevel())
+	settingsBtn:SetPoint("RIGHT", f.CloseButton, "LEFT", 1, -1)
+	settingsBtn:SetNormalAtlas("common-dropdown-a-button-settings-shadowless")
+	settingsBtn:SetPushedAtlas("common-dropdown-a-button-settings-pressed-shadowless")
+	settingsBtn:SetHighlightAtlas("common-dropdown-a-button-settings-hover-shadowless")
 	settingsBtn:SetScript("OnClick", function()
 		if ns.Options and ns.Options.Open then
 			ns.Options:Open()
