@@ -22,6 +22,7 @@ Modules\TradeLogger.lua
 Modules\MailLogger.lua
 UI\Formatting.lua
 UI\CopyDialog.lua
+UI\FilterPopover.lua
 UI\DetailPopout.lua
 UI\LogWindow.lua
 Options.lua

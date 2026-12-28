@@ -95,17 +95,22 @@ local L = {
 	TRADE_REASON_WRONG_REALM = "Wrong Realm",
 	TRADE_REASON_NOT_ON_TAPLIST = "Not Eligible for Loot",
 
-	-- Filter Menu
+	-- Filter Popover
+	UI_MAIL_FILTERS_TITLE = "MAIL FILTERS",
+	UI_TRADE_FILTERS_TITLE = "TRADE FILTERS",
+	UI_FILTER_RESET = "Reset Filters",
 	UI_FILTER_TIMEFRAME = "Timeframe",
+	UI_TF_SHORT_ALL = "All",
+	UI_TF_SHORT_24H = "24h",
+	UI_TF_SHORT_7D = "7d",
+	UI_TF_SHORT_30D = "30d",
 	UI_TF_ALL = "All Time",
 	UI_TF_24H = "Past 24 Hours",
 	UI_TF_7D = "Past 7 Days",
 	UI_TF_30D = "Past 30 Days",
 	UI_FILTER_ALL = "All",
-	UI_FILTER_CHARACTER = "Character",
-	UI_FILTER_ALL_CHARACTERS = "All Characters",
-	UI_CURRENT_CHAR = "Current",
 	UI_FILTER_OPTIONS = "Options",
+	UI_FILTER_THIS_CHARACTER = "This character only",
 	UI_FILTER_GOLD_ONLY = "Gold only (> 0g)",
 	UI_FILTER_PLAYERS_ONLY = "Players only (hide NPC/AH)",
 

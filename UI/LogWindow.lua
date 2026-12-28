@@ -38,14 +38,14 @@ local tabFilters = {
 	mail = {
 		timeframe = "all", -- "all" | "24h" | "7d" | "30d"
 		direction = "all", -- "all" | "sent" | "received"
-		character = "all",
+		thisCharacterOnly = false,
 		goldOnly = false,
 		playersOnly = false,
 	},
 	trade = {
 		timeframe = "all",
 		status = "all", -- "all" | "completed" | "void"
-		character = "all",
+		thisCharacterOnly = false,
 		goldOnly = false,
 	},
 }
@@ -123,16 +123,24 @@ local function ComputeColumnLayout(availableWidth)
 	return layout
 end
 
-local function IsDefaultFilters(tab)
-	local f = tabFilters[tab or currentTab]
-	if f.timeframe ~= "all" or f.character ~= "all" or f.goldOnly then
-		return false
-	end
-	if (tab or currentTab) == "mail" then
-		return f.direction == "all" and not f.playersOnly
+local function GetActiveFilterCount(tab)
+	local targetTab = tab or currentTab
+	local f = tabFilters[targetTab]
+	local count = 0
+	if f.timeframe ~= "all" then count = count + 1 end
+	if f.thisCharacterOnly then count = count + 1 end
+	if f.goldOnly then count = count + 1 end
+	if targetTab == "mail" then
+		if f.direction ~= "all" then count = count + 1 end
+		if f.playersOnly then count = count + 1 end
 	else
-		return f.status == "all"
+		if f.status ~= "all" then count = count + 1 end
 	end
+	return count
+end
+
+local function IsDefaultFilters(tab)
+	return GetActiveFilterCount(tab) == 0
 end
 
 local function ResetTabFilters()
@@ -140,7 +148,7 @@ local function ResetTabFilters()
 		tabFilters.mail = {
 			timeframe = "all",
 			direction = "all",
-			character = "all",
+			thisCharacterOnly = false,
 			goldOnly = false,
 			playersOnly = false,
 		}
@@ -148,7 +156,7 @@ local function ResetTabFilters()
 		tabFilters.trade = {
 			timeframe = "all",
 			status = "all",
-			character = "all",
+			thisCharacterOnly = false,
 			goldOnly = false,
 		}
 	end
@@ -168,12 +176,17 @@ local function BuildFilteredAndSorted()
 	local tfSec = TIMEFRAME_SECONDS[f.timeframe]
 	local sinceTs = tfSec and (ns.Compat.GetServerTime() - tfSec) or nil
 
+	local activeChar = f.thisCharacterOnly and ns.Compat:GetPlayerFullName() or nil
+	if activeChar == "" then
+		activeChar = nil
+	end
+
 	local list
 	if currentTab == "mail" then
 		local base = ns.Store:QueryMails({
 			query = query,
 			sinceTimestamp = sinceTs,
-			character = f.character ~= "all" and f.character or nil,
+			character = activeChar,
 			direction = f.direction ~= "all" and f.direction or nil,
 		})
 		list = {}
@@ -193,7 +206,7 @@ local function BuildFilteredAndSorted()
 		local base = ns.Store:QueryTrades({
 			query = query,
 			sinceTimestamp = sinceTs,
-			character = f.character ~= "all" and f.character or nil,
+			character = activeChar,
 		})
 		list = {}
 		for i = 1, #base do
@@ -803,129 +816,6 @@ local function UpdateHeaders()
 	end
 end
 
-local function SetupFilterDropdown(dropdown)
-	local L = ns.L
-	dropdown:SetText(L.UI_FILTERS)
-	dropdown:SetIsDefaultCallback(function()
-		return IsDefaultFilters(currentTab)
-	end)
-	dropdown:SetDefaultCallback(function()
-		ResetTabFilters()
-	end)
-
-	dropdown:SetupMenu(function(_, rootDescription)
-		local f = tabFilters[currentTab]
-
-		rootDescription:CreateTitle(L.UI_FILTER_TIMEFRAME)
-		local tfChoices = {
-			{ "all", L.UI_TF_ALL },
-			{ "24h", L.UI_TF_24H },
-			{ "7d", L.UI_TF_7D },
-			{ "30d", L.UI_TF_30D },
-		}
-		for i = 1, #tfChoices do
-			local val, label = tfChoices[i][1], tfChoices[i][2]
-			rootDescription:CreateRadio(
-				label,
-				function() return f.timeframe == val end,
-				function()
-					f.timeframe = val
-					LogWindow:Refresh()
-				end
-			)
-		end
-
-		rootDescription:CreateDivider()
-
-		if currentTab == "mail" then
-			rootDescription:CreateTitle(L.UI_COL_TYPE)
-			local dirChoices = {
-				{ "all", L.UI_FILTER_ALL },
-				{ "sent", L.UI_TYPE_SENT },
-				{ "received", L.UI_TYPE_RECV },
-			}
-			for i = 1, #dirChoices do
-				local val, label = dirChoices[i][1], dirChoices[i][2]
-				rootDescription:CreateRadio(
-					label,
-					function() return f.direction == val end,
-					function()
-						f.direction = val
-						LogWindow:Refresh()
-					end
-				)
-			end
-		else
-			rootDescription:CreateTitle(L.UI_COL_STATUS)
-			local stChoices = {
-				{ "all", L.UI_FILTER_ALL },
-				{ "completed", L.UI_STATUS_DONE },
-				{ "void", L.UI_STATUS_VOID },
-			}
-			for i = 1, #stChoices do
-				local val, label = stChoices[i][1], stChoices[i][2]
-				rootDescription:CreateRadio(
-					label,
-					function() return f.status == val end,
-					function()
-						f.status = val
-						LogWindow:Refresh()
-					end
-				)
-			end
-		end
-
-		rootDescription:CreateDivider()
-
-		local charSub = rootDescription:CreateButton(L.UI_FILTER_CHARACTER)
-		charSub:CreateRadio(
-			L.UI_FILTER_ALL_CHARACTERS,
-			function() return f.character == "all" end,
-			function()
-				f.character = "all"
-				LogWindow:Refresh()
-			end
-		)
-		local chars = ns.Store:GetKnownCharacters()
-		local currentChar = ns.Compat:GetPlayerFullName()
-		for i = 1, #chars do
-			local charName = chars[i]
-			local display = charName == currentChar and (charName .. " (" .. L.UI_CURRENT_CHAR .. ")") or charName
-			charSub:CreateRadio(
-				display,
-				function() return f.character == charName end,
-				function()
-					f.character = charName
-					LogWindow:Refresh()
-				end
-			)
-		end
-
-		rootDescription:CreateDivider()
-		rootDescription:CreateTitle(L.UI_FILTER_OPTIONS)
-
-		rootDescription:CreateCheckbox(
-			L.UI_FILTER_GOLD_ONLY,
-			function() return f.goldOnly end,
-			function()
-				f.goldOnly = not f.goldOnly
-				LogWindow:Refresh()
-			end
-		)
-
-		if currentTab == "mail" then
-			rootDescription:CreateCheckbox(
-				L.UI_FILTER_PLAYERS_ONLY,
-				function() return f.playersOnly end,
-				function()
-					f.playersOnly = not f.playersOnly
-					LogWindow:Refresh()
-				end
-			)
-		end
-	end)
-end
-
 local function SetupActionsDropdown(dropdown)
 	local L = ns.L
 	dropdown:OverrideText(L.UI_ACTIONS)
@@ -1016,6 +906,7 @@ function LogWindow:SwitchTab(tab)
 	end
 	currentTab = tab
 	selectedId = nil
+	ns.FilterPopover:Hide()
 	ns.DetailPopout:Hide()
 
 	if mainFrame and mainFrame.SearchBox then
@@ -1073,7 +964,7 @@ function LogWindow:Refresh()
 
 	local totalCount = currentTab == "mail" and ns.Store:GetMailCount() or ns.Store:GetTradeCount()
 	mainFrame.CounterText:SetText(string.format(L.UI_ENTRY_COUNTER, #filteredEntries, totalCount))
-	mainFrame.FilterDropdown:ValidateResetState()
+	ns.FilterPopover:Refresh(true)
 
 	UpdateHeaders()
 	UpdateFooterGold()
@@ -1163,6 +1054,7 @@ local function CreateMainWindow()
 	f:SetClampedToScreen(true)
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", function(self)
+		ns.FilterPopover:Hide()
 		self:StartMoving()
 	end)
 	f:SetScript("OnDragStop", function(self)
@@ -1234,10 +1126,19 @@ local function CreateMainWindow()
 	end)
 	f.SearchBox = searchBox
 
-	local filterDropdown = CreateFrame("DropdownButton", nil, toolbar, "WowStyle1FilterDropdownTemplate")
-	filterDropdown:SetPoint("LEFT", searchBox, "RIGHT", 10, 0)
-	SetupFilterDropdown(filterDropdown)
-	f.FilterDropdown = filterDropdown
+	local filterTrigger = ns.FilterPopover:Create(f, toolbar, {
+		getTab = function() return currentTab end,
+		getFilters = function() return tabFilters[currentTab] end,
+		getActiveCount = function() return GetActiveFilterCount(currentTab) end,
+		onChanged = function()
+			LogWindow:Refresh()
+		end,
+		onReset = function()
+			ResetTabFilters()
+		end,
+	})
+	filterTrigger:SetPoint("LEFT", searchBox, "RIGHT", 10, 0)
+	f.FilterTrigger = filterTrigger
 
 	local actionsDropdown = CreateFrame("DropdownButton", nil, toolbar, "WowStyle1DropdownTemplate")
 	actionsDropdown:SetWidth(104)
@@ -1435,6 +1336,7 @@ local function CreateMainWindow()
 		ResetWindowGeometry()
 	end)
 	resizeBtn:HookScript("OnMouseDown", function()
+		ns.FilterPopover:Hide()
 		resizeHud:SetText(string.format("%d x %d", math.floor(f:GetWidth() + 0.5), math.floor(f:GetHeight() + 0.5)))
 		resizeHud:Show()
 	end)
@@ -1511,12 +1413,14 @@ local function CreateMainWindow()
 			self:SetPropagateKeyboardInput(true)
 			return
 		end
-		if key == "UP" or key == "DOWN" or (key == "ESCAPE" and ns.DetailPopout:IsShown()) then
+		if key == "UP" or key == "DOWN" or (key == "ESCAPE" and (ns.FilterPopover:IsShown() or ns.DetailPopout:IsShown())) then
 			self:SetPropagateKeyboardInput(false)
 			if key == "UP" then
 				LogWindow:StepSelection(-1)
 			elseif key == "DOWN" then
 				LogWindow:StepSelection(1)
+			elseif ns.FilterPopover:IsShown() then
+				ns.FilterPopover:Hide()
 			else
 				selectedId = nil
 				ns.DetailPopout:Hide()
@@ -1540,6 +1444,7 @@ local function CreateMainWindow()
 	end)
 	f:SetScript("OnHide", function()
 		selectedId = nil
+		ns.FilterPopover:Hide()
 		ns.DetailPopout:Hide()
 		HideToast()
 		GameTooltip:Hide()
