@@ -441,7 +441,8 @@ function FilterPopover:Refresh(animateSegments)
 	}
 	if not pop.tfInitialized or not animateSegments then
 		pop.TimeframeControl:SetOptions(tfOptions, f.timeframe, function(val)
-			f.timeframe = val
+			local filters = self.controller.getFilters()
+			filters.timeframe = val
 			self.controller.onChanged()
 		end)
 		pop.tfInitialized = true
@@ -495,10 +496,11 @@ function FilterPopover:Refresh(animateSegments)
 
 	if pop.lastModeTab ~= tab or not animateSegments then
 		pop.ModeControl:SetOptions(modeOptions, modeValue, function(val)
-			if isMail then
-				f.direction = val
+			local filters = self.controller.getFilters()
+			if self.controller.getTab() == "mail" then
+				filters.direction = val
 			else
-				f.status = val
+				filters.status = val
 			end
 			self.controller.onChanged()
 		end)
@@ -535,7 +537,8 @@ function FilterPopover:Refresh(animateSegments)
 		end
 		row:SetScript("OnClick", function()
 			PlayOptionSound()
-			f[opt.key] = not f[opt.key]
+			local filters = self.controller.getFilters()
+			filters[opt.key] = not filters[opt.key]
 			self.controller.onChanged()
 		end)
 		row:Show()

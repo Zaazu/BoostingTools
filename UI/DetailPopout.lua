@@ -53,21 +53,19 @@ local function CreateSlotButton(parent)
 	btn.Bg = bg
 
 	local icon = btn:CreateTexture(nil, "ARTWORK")
-	icon:SetPoint("TOPLEFT", 2, -2)
-	icon:SetPoint("BOTTOMRIGHT", -2, 2)
-	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	icon:SetPoint("TOPLEFT", 1, -1)
+	icon:SetPoint("BOTTOMRIGHT", -1, 1)
+	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	btn.Icon = icon
 
 	local border = btn:CreateTexture(nil, "OVERLAY")
-	border:SetAllPoints()
-	border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-	border:SetBlendMode("ADD")
-	border:SetAlpha(0.75)
+	border:SetAllPoints(btn)
+	border:SetTexture("Interface\\Common\\WhiteIconFrame")
 	border:Hide()
 	btn.QualityBorder = border
 
 	local frameBorder = btn:CreateTexture(nil, "BORDER")
-	frameBorder:SetAllPoints()
+	frameBorder:SetAllPoints(btn)
 	frameBorder:SetTexture("Interface\\Buttons\\UI-Quickslot2")
 	frameBorder:SetTexCoord(0.18, 0.82, 0.18, 0.82)
 	btn.FrameBorder = frameBorder
@@ -102,6 +100,7 @@ local function BindSlotButton(btn, item)
 		btn.Icon:SetTexture(nil)
 		btn.Icon:Hide()
 		btn.QualityBorder:Hide()
+		btn.FrameBorder:Show()
 		btn.Count:SetText("")
 		btn.Bg:SetAlpha(0.45)
 		btn:EnableMouse(false)
@@ -110,11 +109,12 @@ local function BindSlotButton(btn, item)
 
 	btn.Icon:SetTexture(item.icon or 134400)
 	btn.Icon:Show()
+	btn.FrameBorder:Hide()
 	btn.Bg:SetAlpha(0.95)
 	btn:EnableMouse(true)
 
 	local r, g, b = UIFormat.GetQualityRGB(item.quality)
-	btn.QualityBorder:SetVertexColor(r, g, b, 0.85)
+	btn.QualityBorder:SetVertexColor(r, g, b, 1)
 	btn.QualityBorder:Show()
 
 	if item.count and item.count > 1 then

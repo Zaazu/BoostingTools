@@ -144,21 +144,15 @@ local function IsDefaultFilters(tab)
 end
 
 local function ResetTabFilters()
+	local f = tabFilters[currentTab]
+	f.timeframe = "all"
+	f.thisCharacterOnly = false
+	f.goldOnly = false
 	if currentTab == "mail" then
-		tabFilters.mail = {
-			timeframe = "all",
-			direction = "all",
-			thisCharacterOnly = false,
-			goldOnly = false,
-			playersOnly = false,
-		}
+		f.direction = "all"
+		f.playersOnly = false
 	else
-		tabFilters.trade = {
-			timeframe = "all",
-			status = "all",
-			thisCharacterOnly = false,
-			goldOnly = false,
-		}
+		f.status = "all"
 	end
 	LogWindow:Refresh()
 end
