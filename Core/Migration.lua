@@ -246,13 +246,16 @@ function Migration:RunIfNeeded()
 		end
 	end
 
-	-- Migrate compatible Trade & Mail logging toggles
+	-- Migrate compatible Trade, Mail, and Minimap toggles
 	if type(global.settings) == "table" then
 		if type(global.settings.trade) == "table" and type(global.settings.trade.logTrades) == "boolean" then
 			db:GetTradeSettings().enabled = global.settings.trade.logTrades
 		end
 		if type(global.settings.mail) == "table" and type(global.settings.mail.logMail) == "boolean" then
 			db:GetMailSettings().enabled = global.settings.mail.logMail
+		end
+		if type(global.settings.minimap) == "table" and type(global.settings.minimap.hide) == "boolean" then
+			db:GetMinimapSettings().hide = global.settings.minimap.hide
 		end
 	end
 

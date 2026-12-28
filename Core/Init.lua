@@ -110,6 +110,10 @@ lifecycleFrame:SetScript("OnEvent", function(self, event, arg1)
 			ns.LogWindow:Initialize()
 		end
 
+		if ns.MinimapButton and ns.MinimapButton.Initialize then
+			ns.MinimapButton:Initialize()
+		end
+
 		if ns.Options and ns.Options.Initialize then
 			ns.Options:Initialize()
 		end

@@ -43,11 +43,15 @@ function DB:Initialize()
 	local tradeSettings = EnsureTable(settings, "trade")
 	local mailSettings = EnsureTable(settings, "mail")
 	local uiSettings = EnsureTable(settings, "ui")
+	local minimapSettings = EnsureTable(settings, "minimap")
 	local trades = EnsureTable(db, "trades")
 	local mails = EnsureTable(db, "mails")
 
 	if type(uiSettings.footerGoldMode) ~= "string" then
 		uiSettings.footerGoldMode = "net"
+	end
+	if type(minimapSettings.hide) ~= "boolean" then
+		minimapSettings.hide = false
 	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
@@ -102,6 +106,10 @@ end
 
 function DB:GetUISettings()
 	return self:GetRoot().settings.ui
+end
+
+function DB:GetMinimapSettings()
+	return self:GetRoot().settings.minimap
 end
 
 function DB:GetTradesTable()

@@ -5,6 +5,10 @@ local L = {
 	CHAT_PREFIX = "|cff33ccffBoostingTools:|r",
 
 	-- Settings
+	OPTIONS_SECTION_GENERAL = "General",
+	OPTIONS_MINIMAP_BUTTON = "Show minimap button",
+	OPTIONS_MINIMAP_BUTTON_TOOLTIP = "Show or hide the BoostingTools minimap button.",
+
 	OPTIONS_SECTION_TRADE = "Trade Logging",
 	OPTIONS_TRADE_ENABLED = "Log trades",
 	OPTIONS_TRADE_ENABLED_TOOLTIP = "Record completed, cancelled, and failed player trades.",
@@ -34,14 +38,17 @@ local L = {
 	STATUS_BACKUP_PRESENT = "present (%d trades, %d mails)",
 	STATUS_BACKUP_ABSENT = "none",
 
-	SLASH_HELP = "Commands: /btools (toggle log window), /btools mail, /btools trade, /btools settings, /btools status.",
+	SLASH_HELP = "Commands: /btools (toggle log window), /btools mail, /btools trade, /btools minimap, /btools settings, /btools status.",
 	OPTIONS_UNAVAILABLE = "Addon options are unavailable in this client state.",
 	CANNOT_OPEN_IN_COMBAT = "Cannot open options during combat.",
 
-	-- Addon Compartment
+	-- Addon Compartment & Minimap Button
 	COMPARTMENT_LEFT_CLICK = "Left-click: Toggle Mail & Trade Log",
 	COMPARTMENT_RIGHT_CLICK = "Right-click: Open Settings",
 	COMPARTMENT_COUNTS = "%d mail(s), %d trade(s) logged",
+	MINIMAP_DRAG_HINT = "Drag: Move minimap button",
+	MINIMAP_SHOWN_MSG = "Minimap button shown.",
+	MINIMAP_HIDDEN_MSG = "Minimap button hidden. Type /btools minimap to show it again.",
 
 	-- Main Log Window & Tabs
 	UI_TAB_MAIL = "Mail Log",

@@ -90,6 +90,27 @@ function Options:Initialize()
 
 	local category, layout = Settings.RegisterVerticalLayoutCategory(L.ADDON_NAME)
 
+	-- General section
+	AddSectionHeader(layout, L.OPTIONS_SECTION_GENERAL)
+	if type(Settings.RegisterProxySetting) == "function" then
+		local minimapSetting = Settings.RegisterProxySetting(
+			category,
+			addonName .. "_MINIMAP_BUTTON",
+			Settings.VarType.Boolean,
+			L.OPTIONS_MINIMAP_BUTTON,
+			true,
+			function()
+				return ns.MinimapButton and ns.MinimapButton:IsShown() or false
+			end,
+			function(value)
+				if ns.MinimapButton and ns.MinimapButton.SetShown then
+					ns.MinimapButton:SetShown(value == true)
+				end
+			end
+		)
+		Settings.CreateCheckbox(category, minimapSetting, L.OPTIONS_MINIMAP_BUTTON_TOOLTIP)
+	end
+
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)
 	RegisterBooleanOption(category, "TRADE_ENABLED", "enabled", tradeSettings, L.OPTIONS_TRADE_ENABLED, L.OPTIONS_TRADE_ENABLED_TOOLTIP, "trade.enabled")
@@ -162,6 +183,10 @@ SlashCmdList.BOOSTINGTOOLS = function(input)
 	elseif command == "trade" or command == "tradelog" then
 		if ns.LogWindow and ns.LogWindow.Show then
 			ns.LogWindow:Show("trade")
+		end
+	elseif command == "minimap" then
+		if ns.MinimapButton and ns.MinimapButton.Toggle then
+			ns.MinimapButton:Toggle()
 		end
 	elseif command == "options" or command == "settings" or command == "config" then
 		Options:Open()
