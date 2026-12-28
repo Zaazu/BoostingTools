@@ -1,0 +1,38 @@
+# Embedded libraries (fetched by packager via .pkgmeta externals)
+Libs/
+
+# Local reference / legacy addon files
+OldAddon/
+
+# Packaging and build outputs
+.release/
+dist/
+*.zip
+
+# Lua / dev tool outputs
+luac.out
+*.log
+coverage/
+
+# Temporary / backup files
+*.bak
+*.tmp
+*.swp
+*~
+
+# Local secrets / environment overrides
+.env
+.env.*
+*.local
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS metadata
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
