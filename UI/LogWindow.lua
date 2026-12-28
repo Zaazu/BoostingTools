@@ -177,46 +177,22 @@ local function BuildFilteredAndSorted()
 
 	local list
 	if currentTab == "mail" then
-		local base = ns.Store:QueryMails({
+		list = ns.Store:QueryMails({
 			query = query,
 			sinceTimestamp = sinceTs,
 			character = activeChar,
 			direction = f.direction ~= "all" and f.direction or nil,
+			goldOnly = f.goldOnly,
+			playersOnly = f.playersOnly,
 		})
-		list = {}
-		for i = 1, #base do
-			local e = base[i]
-			local keep = true
-			if f.goldOnly and (e.money or 0) <= 0 and (e.codAmount or 0) <= 0 then
-				keep = false
-			elseif f.playersOnly and ns.Store.IsSystemMail(e) then
-				keep = false
-			end
-			if keep then
-				list[#list + 1] = e
-			end
-		end
 	else
-		local base = ns.Store:QueryTrades({
+		list = ns.Store:QueryTrades({
 			query = query,
 			sinceTimestamp = sinceTs,
 			character = activeChar,
+			status = f.status ~= "all" and f.status or nil,
+			goldOnly = f.goldOnly,
 		})
-		list = {}
-		for i = 1, #base do
-			local e = base[i]
-			local keep = true
-			if f.status == "completed" and e.status ~= "completed" then
-				keep = false
-			elseif f.status == "void" and e.status == "completed" then
-				keep = false
-			elseif f.goldOnly and (e.playerMoney or 0) <= 0 and (e.targetMoney or 0) <= 0 then
-				keep = false
-			end
-			if keep then
-				list[#list + 1] = e
-			end
-		end
 	end
 
 	local sortCfg = tabSort[currentTab]
@@ -231,11 +207,11 @@ local function BuildFilteredAndSorted()
 			va = (a.money or 0) + (a.codAmount or 0) + #(a.items or {}) * 10
 			vb = (b.money or 0) + (b.codAmount or 0) + #(b.items or {}) * 10
 		elseif col == "give" then
-			va = (a.playerMoney or 0) + #ns.Store.GetTradeItemsForDisplay(a, "give") * 10
-			vb = (b.playerMoney or 0) + #ns.Store.GetTradeItemsForDisplay(b, "give") * 10
+			va = (a.playerMoney or 0) + ns.Store.CountTradeItemsForDisplay(a, "give") * 10
+			vb = (b.playerMoney or 0) + ns.Store.CountTradeItemsForDisplay(b, "give") * 10
 		elseif col == "recv" then
-			va = (a.targetMoney or 0) + #ns.Store.GetTradeItemsForDisplay(a, "recv") * 10
-			vb = (b.targetMoney or 0) + #ns.Store.GetTradeItemsForDisplay(b, "recv") * 10
+			va = (a.targetMoney or 0) + ns.Store.CountTradeItemsForDisplay(a, "recv") * 10
+			vb = (b.targetMoney or 0) + ns.Store.CountTradeItemsForDisplay(b, "recv") * 10
 		else
 			va = tostring(a[col] or ""):lower()
 			vb = tostring(b[col] or ""):lower()
@@ -1399,9 +1375,16 @@ local function CreateMainWindow()
 		end,
 	})
 
-	-- Out-of-combat keyboard navigation (Up/Down rows, Esc closes popout before window)
-	f:EnableKeyboard(true)
-	f:SetPropagateKeyboardInput(true)
+	-- Out-of-combat keyboard navigation (Up/Down rows, Esc closes popover/popout before window)
+	local function EnsureKeyboardNavState(frame)
+		if Secrets.IsInCombatLockdown() then
+			return
+		end
+		frame:EnableKeyboard(true)
+		frame:SetPropagateKeyboardInput(true)
+	end
+
+	EnsureKeyboardNavState(f)
 	f:SetScript("OnKeyDown", function(self, key)
 		if Secrets.IsInCombatLockdown() then
 			return
@@ -1435,7 +1418,8 @@ local function CreateMainWindow()
 		end
 	end)
 
-	f:SetScript("OnShow", function()
+	f:SetScript("OnShow", function(self)
+		EnsureKeyboardNavState(self)
 		LogWindow:RelayoutTable()
 		LogWindow:Refresh()
 	end)
@@ -1465,13 +1449,33 @@ end
 
 function LogWindow:Show(tab)
 	local f = CreateMainWindow()
-	if tab == "mail" or tab == "trade" then
+	local wasShown = f:IsShown()
+
+	if (tab == "mail" or tab == "trade") and tab ~= currentTab then
+		if wasShown then
+			self:SwitchTab(tab)
+			f:Raise()
+			return
+		end
 		currentTab = tab
+		selectedId = nil
+		ns.FilterPopover:Hide()
+		ns.DetailPopout:Hide()
+		if f.SearchBox then
+			f.SearchBox:SetText(tabSearch[currentTab])
+			f.SearchBox.Instructions:SetText(
+				currentTab == "mail" and ns.L.UI_SEARCH_MAIL_PLACEHOLDER or ns.L.UI_SEARCH_TRADE_PLACEHOLDER
+			)
+		end
 	end
-	f:Show()
-	f:Raise()
-	self:RelayoutTable()
-	self:Refresh()
+
+	if wasShown then
+		f:Raise()
+		self:Refresh()
+	else
+		f:Show()
+		f:Raise()
+	end
 end
 
 function LogWindow:Toggle()

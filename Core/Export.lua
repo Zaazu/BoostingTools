@@ -75,8 +75,8 @@ function Export:TradesToCSV(entries)
 	local rows = {}
 	for i = 1, #list do
 		local entry = list[i]
-		local pItems = entry.playerItems or {}
-		local tItems = entry.targetItems or {}
+		local pItems = ns.Store.GetTradeItemsForDisplay(entry, "give")
+		local tItems = ns.Store.GetTradeItemsForDisplay(entry, "recv")
 		rows[i] = {
 			entry.id or "",
 			FormatTimestamp(entry.timestamp),

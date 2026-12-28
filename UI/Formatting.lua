@@ -58,13 +58,25 @@ function UIFormat.GetQualityRGB(quality)
 	return 1, 1, 1
 end
 
+local cachedCurrentYear = nil
+local cachedCurrentYearAt = 0
+
+local function GetCurrentYear()
+	local now = ns.Compat.GetServerTime()
+	if not cachedCurrentYear or (now - cachedCurrentYearAt) >= 60 then
+		cachedCurrentYear = date("*t", now).year
+		cachedCurrentYearAt = now
+	end
+	return cachedCurrentYear
+end
+
 --- Ledger date + clock split for crisp tabular alignment (e.g. "23 Dec" / "21:40", "18 Nov '25" for prior years)
 function UIFormat.FormatLedgerTimeParts(timestamp)
 	if type(timestamp) ~= "number" or timestamp <= 0 then
 		return "--", ""
 	end
 	local t = date("*t", timestamp)
-	local nowYear = date("*t", ns.Compat.GetServerTime()).year
+	local nowYear = GetCurrentYear()
 	local month = MONTH_ABBR[t.month] or tostring(t.month)
 	local datePart
 	if t.year ~= nowYear then

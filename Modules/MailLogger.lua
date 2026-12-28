@@ -8,7 +8,6 @@ local Compat = ns.Compat
 
 local pendingOutgoing = nil
 local inboxSnapshot = {}
-local sessionLoggedFingerprints = {}
 local isReadingInboxText = false
 local hooksInstalled = false
 
@@ -77,20 +76,6 @@ local function BuildInvoiceBody(invoice)
 	return ""
 end
 
-local function BuildMailFingerprint(header)
-	local now = Compat.GetServerTime()
-	local approxSentBucket = math.floor((now - ((30 - (header.daysLeft or 0)) * 86400)) / 120)
-	return table.concat({
-		header.sender or "",
-		header.subject or "",
-		tostring(header.money or 0),
-		tostring(header.codAmount or 0),
-		tostring(header.itemCount or 0),
-		header.wasReturned and "1" or "0",
-		tostring(approxSentBucket),
-	}, "\31")
-end
-
 local function RefreshInboxSnapshot()
 	inboxSnapshot = {}
 	if type(GetInboxNumItems) ~= "function" then
@@ -103,8 +88,8 @@ local function RefreshInboxSnapshot()
 		if header then
 			inboxSnapshot[index] = {
 				wasRead = header.wasRead,
+				logged = false,
 				header = header,
-				fingerprint = BuildMailFingerprint(header),
 			}
 		end
 	end
@@ -157,7 +142,7 @@ local function CaptureIncomingMail(index, readBodyNow)
 	end
 
 	local prev = inboxSnapshot[index]
-	if prev and prev.wasRead then
+	if prev and (prev.wasRead or prev.logged) then
 		return
 	end
 
@@ -171,17 +156,15 @@ local function CaptureIncomingMail(index, readBodyNow)
 		return
 	end
 
-	local fingerprint = (prev and prev.fingerprint) or BuildMailFingerprint(header)
-	if sessionLoggedFingerprints[fingerprint] then
-		if prev then
-			prev.wasRead = true
-		end
-		return
-	end
-
-	sessionLoggedFingerprints[fingerprint] = true
 	if prev then
 		prev.wasRead = true
+		prev.logged = true
+	else
+		inboxSnapshot[index] = {
+			wasRead = true,
+			logged = true,
+			header = header,
+		}
 	end
 
 	local sender = header.sender
@@ -283,7 +266,6 @@ local function OnEvent(_, event)
 	elseif event == "MAIL_CLOSED" then
 		pendingOutgoing = nil
 		inboxSnapshot = {}
-		sessionLoggedFingerprints = {}
 	end
 end
 

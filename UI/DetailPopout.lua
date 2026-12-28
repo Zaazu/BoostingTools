@@ -291,6 +291,7 @@ local function BuildMailView(content)
 	local subjectText = bodyCard:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	subjectText:SetPoint("TOPLEFT", bodyCard, "TOPLEFT", 10, -10)
 	subjectText:SetPoint("TOPRIGHT", bodyCard, "TOPRIGHT", -10, -10)
+	subjectText:SetWidth(CONTENT_WIDTH - 20)
 	subjectText:SetJustifyH("LEFT")
 	subjectText:SetWordWrap(true)
 
@@ -303,6 +304,7 @@ local function BuildMailView(content)
 	local bodyText = bodyCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	bodyText:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -6)
 	bodyText:SetPoint("TOPRIGHT", divider, "BOTTOMRIGHT", 0, -6)
+	bodyText:SetWidth(CONTENT_WIDTH - 20)
 	bodyText:SetJustifyH("LEFT")
 	bodyText:SetWordWrap(true)
 	bodyText:SetTextColor(0.84, 0.81, 0.76)
@@ -510,6 +512,9 @@ function DetailPopout:ShowEntry(tab, entry, index, totalCount)
 	popoutFrame.PrevBtn:SetEnabled(index > 1)
 	popoutFrame.NextBtn:SetEnabled(index < totalCount)
 
+	self:UpdateDockMode()
+	popoutFrame:Show()
+
 	if tab == "mail" then
 		local title = entry.direction == "sent" and L.UI_POPOUT_MAIL_SENT or L.UI_POPOUT_MAIL_RECEIVED
 		if popoutFrame.TitleContainer and popoutFrame.TitleContainer.TitleText then
@@ -601,8 +606,6 @@ function DetailPopout:ShowEntry(tab, entry, index, totalCount)
 	end
 
 	popoutFrame.ScrollFrame:SetVerticalScroll(0)
-	self:UpdateDockMode()
-	popoutFrame:Show()
 end
 
 function DetailPopout:Hide()

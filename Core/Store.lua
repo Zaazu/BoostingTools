@@ -30,14 +30,33 @@ local function BuildItemSearchText(items)
 	return table.concat(parts, " ")
 end
 
+local MONTH_ABBR_LOWER = {
+	"jan", "feb", "mar", "apr", "may", "jun",
+	"jul", "aug", "sep", "oct", "nov", "dec",
+}
+
+local function BuildSearchDateText(timestamp)
+	if type(timestamp) ~= "number" or timestamp <= 0 then
+		return ""
+	end
+	local t = date("*t", timestamp)
+	local month = MONTH_ABBR_LOWER[t.month] or ""
+	return string.format(
+		"%04d/%02d/%02d %02d %s '%02d %02d:%02d:%02d",
+		t.year, t.month, t.day, t.day, month, t.year % 100, t.hour, t.min, t.sec
+	)
+end
+
 local function BuildTradeSearchText(entry)
-	local dateStr = (entry.timestamp and entry.timestamp > 0) and date("%Y/%m/%d %H:%M:%S", entry.timestamp) or ""
+	local dateStr = BuildSearchDateText(entry.timestamp)
+	local statusAlias = entry.status == "completed" and "done" or "void"
 	return table.concat({
 		dateStr,
 		entry.zone or "",
 		entry.player or "",
 		entry.target or "",
 		entry.status or "",
+		statusAlias,
 		entry.reason or "",
 		tostring(entry.playerMoney or 0),
 		tostring(entry.targetMoney or 0),
@@ -47,10 +66,12 @@ local function BuildTradeSearchText(entry)
 end
 
 local function BuildMailSearchText(entry)
-	local dateStr = (entry.timestamp and entry.timestamp > 0) and date("%Y/%m/%d %H:%M:%S", entry.timestamp) or ""
+	local dateStr = BuildSearchDateText(entry.timestamp)
+	local dirAlias = entry.direction == "received" and "recv" or ""
 	return table.concat({
 		dateStr,
 		entry.direction or "",
+		dirAlias,
 		entry.sender or "",
 		entry.receiver or "",
 		entry.subject or "",
@@ -317,6 +338,21 @@ function Store.IsSystemMail(entry)
 	return false
 end
 
+function Store.CountTradeItemsForDisplay(entry, side)
+	local source = side == "give" and entry.playerItems or entry.targetItems
+	if type(source) ~= "table" then
+		return 0
+	end
+	local count = 0
+	for i = 1, #source do
+		local item = source[i]
+		if type(item) == "table" and not item.isEnchantSlot and (item.slot or i) <= 6 then
+			count = count + 1
+		end
+	end
+	return count
+end
+
 function Store.GetTradeItemsForDisplay(entry, side)
 	local source = side == "give" and entry.playerItems or entry.targetItems
 	local items = {}
@@ -387,7 +423,7 @@ function Store:ClearMails()
 end
 
 --- Queries trades with optional filter criteria (UI-ready):
----   filter = { query, sinceTimestamp, character, partner, status, newestFirst }
+---   filter = { query, sinceTimestamp, character, partner, status, goldOnly, newestFirst }
 function Store:QueryTrades(filter)
 	filter = filter or {}
 	local trades = ns.DB:GetTradesTable()
@@ -405,7 +441,11 @@ function Store:QueryTrades(filter)
 
 		if filter.sinceTimestamp and (entry.timestamp or 0) < filter.sinceTimestamp then
 			match = false
-		elseif filter.status and entry.status ~= filter.status then
+		elseif filter.status == "void" and entry.status == "completed" then
+			match = false
+		elseif filter.status and filter.status ~= "void" and entry.status ~= filter.status then
+			match = false
+		elseif filter.goldOnly and (entry.playerMoney or 0) <= 0 and (entry.targetMoney or 0) <= 0 then
 			match = false
 		elseif filter.character and entry.player ~= filter.character then
 			match = false
@@ -427,7 +467,7 @@ function Store:QueryTrades(filter)
 end
 
 --- Queries mails with optional filter criteria (UI-ready):
----   filter = { query, sinceTimestamp, character, direction, codOnly, newestFirst }
+---   filter = { query, sinceTimestamp, character, direction, codOnly, goldOnly, playersOnly, newestFirst }
 function Store:QueryMails(filter)
 	filter = filter or {}
 	local mails = ns.DB:GetMailsTable()
@@ -448,6 +488,10 @@ function Store:QueryMails(filter)
 		elseif filter.direction and entry.direction ~= filter.direction then
 			match = false
 		elseif filter.codOnly and (entry.codAmount or 0) <= 0 then
+			match = false
+		elseif filter.goldOnly and (entry.money or 0) <= 0 and (entry.codAmount or 0) <= 0 then
+			match = false
+		elseif filter.playersOnly and Store.IsSystemMail(entry) then
 			match = false
 		elseif filter.character and entry.sender ~= filter.character and entry.receiver ~= filter.character then
 			match = false

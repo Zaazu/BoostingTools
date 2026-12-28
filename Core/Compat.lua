@@ -59,7 +59,7 @@ function Compat:RefreshPlayerIdentity()
 end
 
 function Compat:GetPlayerFullName()
-	if not cachedPlayerFullName then
+	if not cachedPlayerFullName or not cachedPlayerFullName:find("-", 1, true) then
 		self:RefreshPlayerIdentity()
 	end
 	return cachedPlayerFullName or ""
