@@ -69,9 +69,9 @@ local MAIL_COLUMNS = {
 local TRADE_COLUMNS = {
 	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
 	{ key = "status", labelKey = "UI_COL_STATUS", width = 66, align = "LEFT" },
-	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 115, align = "LEFT" },
 	{ key = "player", labelKey = "UI_COL_YOU", flex = 0.9, minWidth = 135, align = "LEFT" },
 	{ key = "target", labelKey = "UI_COL_TARGET", flex = 0.9, minWidth = 135, align = "LEFT" },
+	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 115, align = "LEFT" },
 	{ key = "give", labelKey = "UI_COL_YOUR_OFFER", width = 148, align = "RIGHT" },
 	{ key = "recv", labelKey = "UI_COL_TARGET_OFFER", width = 148, align = "RIGHT" },
 }
@@ -731,9 +731,9 @@ local function InitializeTableRow(row, elementData)
 		BindAttachmentCell(row.Cells[7], entry.items or {}, goldAmount, isCOD, "mail")
 	else
 		row.Cells[2].Text:SetText(UIFormat.FormatTradeStatusBadge(entry.status))
-		row.Cells[3].Text:SetText("|cffcbc5b9" .. (entry.zone or "") .. "|r")
-		row.Cells[4].Text:SetText(UIFormat.FormatEntity(entry.player, false, false))
-		row.Cells[5].Text:SetText(UIFormat.FormatEntity(entry.target, false, entry.targetRestricted))
+		row.Cells[3].Text:SetText(UIFormat.FormatEntity(entry.player, false, false))
+		row.Cells[4].Text:SetText(UIFormat.FormatEntity(entry.target, false, entry.targetRestricted))
+		row.Cells[5].Text:SetText("|cffcbc5b9" .. (entry.zone or "") .. "|r")
 
 		local giveItems = ns.Store.GetTradeItemsForDisplay(entry, "give")
 		local recvItems = ns.Store.GetTradeItemsForDisplay(entry, "recv")
@@ -1287,11 +1287,25 @@ local function CreateMainWindow()
 		PanelTemplates_SetTab(f, 1)
 	end
 
-	-- Resize Grip + Live Size HUD
-	local resizeHud = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	resizeHud:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -28, 34)
-	resizeHud:SetTextColor(1, 0.82, 0)
+	-- Resize Grip + Live Size HUD (elevated pill frame above Inset/ScrollBox/NineSlice)
+	local resizeHud = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	resizeHud:SetSize(88, 22)
+	resizeHud:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -28, 36)
+	resizeHud:SetFrameLevel(f:GetFrameLevel() + 530)
+	resizeHud:SetBackdrop({
+		bgFile = "Interface\\Buttons\\WHITE8x8",
+		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		edgeSize = 10,
+		insets = { left = 2, right = 2, top = 2, bottom = 2 },
+	})
+	resizeHud:SetBackdropColor(0.06, 0.07, 0.10, 0.95)
+	resizeHud:SetBackdropBorderColor(0.75, 0.60, 0.32, 1)
 	resizeHud:Hide()
+
+	local resizeHudText = resizeHud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	resizeHudText:SetPoint("CENTER", resizeHud, "CENTER", 0, 0)
+	resizeHudText:SetTextColor(1, 0.82, 0)
+	resizeHud.Text = resizeHudText
 	f.ResizeHud = resizeHud
 
 	local resizeBtn = CreateFrame("Button", nil, f, "PanelResizeButtonTemplate")
@@ -1302,7 +1316,7 @@ local function CreateMainWindow()
 	end)
 	resizeBtn:HookScript("OnMouseDown", function()
 		ns.FilterPopover:Hide()
-		resizeHud:SetText(string.format("%d x %d", math.floor(f:GetWidth() + 0.5), math.floor(f:GetHeight() + 0.5)))
+		resizeHud.Text:SetText(string.format("%d x %d", math.floor(f:GetWidth() + 0.5), math.floor(f:GetHeight() + 0.5)))
 		resizeHud:Show()
 	end)
 	resizeBtn:HookScript("OnMouseUp", function()
@@ -1314,7 +1328,7 @@ local function CreateMainWindow()
 
 	f:HookScript("OnSizeChanged", function(self, w, h)
 		if resizeHud:IsShown() then
-			resizeHud:SetText(string.format("%d x %d", math.floor(w + 0.5), math.floor(h + 0.5)))
+			resizeHud.Text:SetText(string.format("%d x %d", math.floor(w + 0.5), math.floor(h + 0.5)))
 		end
 		LogWindow:RelayoutTable()
 		ns.DetailPopout:UpdateDockMode()
