@@ -11,6 +11,8 @@ local EDIT_WIDTH = 580
 local dialogFrame = nil
 local currentText = ""
 local activeCopyBox = nil
+local showGeneration = 0
+local pendingClose = false
 
 local function CountLinesAndBuildPreview(text, maxLines)
 	local totalLines = 1
@@ -38,10 +40,26 @@ local function CountLinesAndBuildPreview(text, maxLines)
 	return totalLines, table.concat(previewLines, "\n")
 end
 
+local function SetPreviewHighlighted(dialog, highlighted)
+	if not dialog or not dialog.PreviewHolder then
+		return
+	end
+	if highlighted and dialog.PreviewHolder:IsShown() then
+		dialog.PreviewHolder.HighlightBg:Show()
+		dialog.PreviewHolder.Text:SetTextColor(1, 1, 1)
+	else
+		dialog.PreviewHolder.HighlightBg:Hide()
+		dialog.PreviewHolder.Text:SetTextColor(0.86, 0.84, 0.79)
+	end
+end
+
 local function FocusAndSelectAll()
 	if activeCopyBox then
 		activeCopyBox:SetFocus()
 		activeCopyBox:HighlightText()
+		if dialogFrame and activeCopyBox == dialogFrame.HiddenCopyBox then
+			SetPreviewHighlighted(dialogFrame, true)
+		end
 	end
 end
 
@@ -61,8 +79,28 @@ local function ConfigureCopyBox(box, dialog)
 		end
 	end)
 	box:SetScript("OnKeyDown", function(_, key)
-		if IsControlKeyDown() and key == "C" then
+		if key == "C" and (IsControlKeyDown() or (type(IsMetaKeyDown) == "function" and IsMetaKeyDown())) then
+			if pendingClose then
+				return
+			end
+			pendingClose = true
+			local gen = showGeneration
 			dialog.Subtitle:SetText(ns.L.UI_COPY_COPIED)
+			local function FinishAutoClose()
+				if gen ~= showGeneration or not dialog:IsShown() then
+					return
+				end
+				dialog:Hide()
+				if ns.LogWindow and type(ns.LogWindow.ShowToast) == "function" then
+					ns.LogWindow:ShowToast(ns.L.UI_COPY_COPIED)
+				end
+			end
+			-- Defer one tick so WoW's native EditBox clipboard write completes before OnHide clears focus/text.
+			if C_Timer and type(C_Timer.After) == "function" then
+				C_Timer.After(0.05, FinishAutoClose)
+			else
+				FinishAutoClose()
+			end
 		end
 	end)
 end
@@ -140,6 +178,12 @@ local function CreateCopyDialog()
 	hiddenCopyBox:SetAlpha(0)
 	hiddenCopyBox:EnableMouse(false)
 	ConfigureCopyBox(hiddenCopyBox, f)
+	hiddenCopyBox:SetScript("OnEditFocusGained", function()
+		SetPreviewHighlighted(f, true)
+	end)
+	hiddenCopyBox:SetScript("OnEditFocusLost", function()
+		SetPreviewHighlighted(f, false)
+	end)
 	hiddenCopyBox:Hide()
 	f.HiddenCopyBox = hiddenCopyBox
 
@@ -152,9 +196,17 @@ local function CreateCopyDialog()
 		FocusAndSelectAll()
 	end)
 
+	local previewBg = previewHolder:CreateTexture(nil, "BACKGROUND")
+	previewBg:SetColorTexture(0.35, 0.48, 0.68, 0.48)
+	previewBg:SetPoint("TOPLEFT", previewHolder, "TOPLEFT", 0, 0)
+	previewBg:SetPoint("TOPRIGHT", previewHolder, "TOPRIGHT", 0, 0)
+	previewBg:SetHeight(300)
+	previewBg:Hide()
+	previewHolder.HighlightBg = previewBg
+
 	local previewText = previewHolder:CreateFontString(nil, "OVERLAY", "ChatFontNormal")
-	previewText:SetPoint("TOPLEFT", previewHolder, "TOPLEFT", 0, 0)
-	previewText:SetWidth(EDIT_WIDTH)
+	previewText:SetPoint("TOPLEFT", previewHolder, "TOPLEFT", 2, -2)
+	previewText:SetWidth(EDIT_WIDTH - 4)
 	previewText:SetJustifyH("LEFT")
 	previewText:SetJustifyV("TOP")
 	previewText:SetWordWrap(true)
@@ -179,6 +231,8 @@ local function CreateCopyDialog()
 	end)
 
 	f:SetScript("OnHide", function()
+		pendingClose = false
+		SetPreviewHighlighted(f, false)
 		f.EditBox:ClearFocus()
 		f.HiddenCopyBox:ClearFocus()
 		f.HiddenCopyBox:SetText("")
@@ -197,6 +251,8 @@ end
 function CopyDialog:Show(title, subtitleText, text)
 	local f = CreateCopyDialog()
 	local L = ns.L
+	showGeneration = showGeneration + 1
+	pendingClose = false
 	currentText = type(text) == "string" and text or ""
 
 	if f.TitleContainer and f.TitleContainer.TitleText then
@@ -222,12 +278,15 @@ function CopyDialog:Show(title, subtitleText, text)
 		activeCopyBox = f.HiddenCopyBox
 
 		f.PreviewHolder.Text:SetText(previewStr)
-		local previewH = math.max(300, math.ceil(f.PreviewHolder.Text:GetStringHeight()) + 16)
+		local textH = math.ceil(f.PreviewHolder.Text:GetStringHeight())
+		local previewH = math.max(300, textH + 16)
+		f.PreviewHolder.HighlightBg:SetHeight(math.max(16, textH + 4))
 		f.PreviewHolder:SetHeight(previewH)
 		f.ScrollContent:SetHeight(previewH)
 		f.PreviewHolder:Show()
 	else
 		f.Subtitle:SetText(subtitleText or L.UI_COPY_HINT)
+		SetPreviewHighlighted(f, false)
 		f.PreviewHolder:Hide()
 
 		f.HiddenCopyBox:ClearFocus()

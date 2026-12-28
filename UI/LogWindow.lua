@@ -1491,3 +1491,9 @@ function LogWindow:Toggle()
 		self:Show()
 	end
 end
+
+function LogWindow:ShowToast(message)
+	if mainFrame and mainFrame:IsShown() and type(message) == "string" and message ~= "" then
+		ShowToast(message, false)
+	end
+end

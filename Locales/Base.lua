@@ -134,9 +134,9 @@ local L = {
 	-- Copy Dialog
 	UI_COPY_DIALOG_TITLE = "Copy Data",
 	UI_COPY_PROOF_TITLE = "Copy Audit Proof",
-	UI_COPY_HINT = "Press Ctrl+C to copy, then Esc to close.",
-	UI_COPY_LARGE_SUMMARY = "Full export ready (%d lines, %.1f KB) - press Ctrl+C now. Preview (first %d lines):",
-	UI_COPY_COPIED = "|cff5de084Copied to clipboard! Press Esc to close.|r",
+	UI_COPY_HINT = "Press Ctrl+C to copy and close.",
+	UI_COPY_LARGE_SUMMARY = "Full export ready (%d lines, %.1f KB) - press Ctrl+C to copy and close. Preview (first %d lines):",
+	UI_COPY_COPIED = "Copied to clipboard.",
 	UI_SELECT_ALL = "Select All",
 	UI_CLOSE = "Close",
 
