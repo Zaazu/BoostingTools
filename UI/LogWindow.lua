@@ -536,9 +536,11 @@ local function CreateTableRow(row)
 	bg:SetAllPoints()
 	row.Bg = bg
 
-	local hover = row:CreateTexture(nil, "HIGHLIGHT")
+	local hover = row:CreateTexture(nil, "ARTWORK")
 	hover:SetAllPoints()
 	hover:SetColorTexture(1, 0.92, 0.72, 0.08)
+	hover:Hide()
+	row.HoverBg = hover
 
 	local accent = row:CreateTexture(nil, "OVERLAY")
 	accent:SetWidth(3)
@@ -556,7 +558,8 @@ local function CreateTableRow(row)
 
 	row.Cells = {}
 	for i = 1, 7 do
-		local cell = CreateFrame("Frame", nil, row)
+		local isAttachCol = (i == 6 or i == 7)
+		local cell = CreateFrame(isAttachCol and "Button" or "Frame", nil, row)
 		cell:SetHeight(ROW_HEIGHT)
 
 		local fs = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -578,36 +581,35 @@ local function CreateTableRow(row)
 			fs:SetJustifyH("LEFT")
 		end
 
-		if i == 6 or i == 7 then
-			local bagBtn = CreateFrame("Button", nil, cell)
-			bagBtn:SetSize(38, 18)
-			bagBtn:SetPoint("LEFT", cell, "LEFT", 4, 0)
-			bagBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
-
-			local bagText = bagBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-			bagText:SetAllPoints()
+		if isAttachCol then
+			local bagText = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+			bagText:SetSize(38, 18)
+			bagText:SetPoint("LEFT", cell, "LEFT", 4, 0)
 			bagText:SetJustifyH("CENTER")
-			bagBtn.Text = bagText
+			cell.BagText = bagText
 
-			bagBtn:SetScript("OnEnter", function(self)
-				if row.entry and self.itemCount and self.itemCount > 0 then
+			cell:EnableMouse(false)
+			cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			cell:SetScript("OnEnter", function(self)
+				row.HoverBg:Show()
+				if row.entry and self.hasDetails and self.sideKey then
 					ShowBagHoverTooltip(self, row.tab, row.entry, self.sideKey)
 				end
 			end)
-			bagBtn:SetScript("OnLeave", function()
+			cell:SetScript("OnLeave", function()
+				row.HoverBg:Hide()
 				GameTooltip:Hide()
 			end)
-			bagBtn:SetScript("OnClick", function(_, button)
+			cell:SetScript("OnClick", function(_, button)
 				HandleRowClick(row, button)
 			end)
-			bagBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-			cell.BagBtn = bagBtn
 		end
 
 		row.Cells[i] = cell
 	end
 
 	row:SetScript("OnEnter", function(self)
+		self.HoverBg:Show()
 		if not self.entry then
 			return
 		end
@@ -623,7 +625,8 @@ local function CreateTableRow(row)
 			end
 		end
 	end)
-	row:SetScript("OnLeave", function()
+	row:SetScript("OnLeave", function(self)
+		self.HoverBg:Hide()
 		GameTooltip:Hide()
 	end)
 
@@ -652,28 +655,30 @@ end
 
 local function BindAttachmentCell(cell, items, money, isCOD, sideKey)
 	local count = #items
-	cell.BagBtn.itemCount = count
-	cell.BagBtn.sideKey = sideKey
+	cell.sideKey = sideKey
+	cell.hasDetails = (count > 0) or ((money or 0) > 0)
+	cell:EnableMouse(cell.hasDetails)
+
 	if count > 0 then
-		cell.BagBtn.Text:SetText("|cffd7b26dx" .. tostring(count) .. "|r")
-		cell.BagBtn:EnableMouse(true)
-		cell.BagBtn:Show()
+		cell.BagText:SetText("|cffd7b26dx" .. tostring(count) .. "|r")
 	else
-		cell.BagBtn.Text:SetText("|cff525660x0|r")
-		cell.BagBtn:EnableMouse(false)
-		cell.BagBtn:Show()
+		cell.BagText:SetText("|cff525660x0|r")
 	end
+	cell.BagText:Show()
 
 	cell.Text:ClearAllPoints()
-	cell.Text:SetPoint("LEFT", cell.BagBtn, "RIGHT", 2, 0)
+	cell.Text:SetPoint("LEFT", cell.BagText, "RIGHT", 2, 0)
 	cell.Text:SetPoint("RIGHT", cell, "RIGHT", -6, 0)
 	cell.Text:SetJustifyH("RIGHT")
 	cell.Text:SetText(UIFormat.FormatMoneyRounded(money, isCOD))
 end
 
 local function ResetNormalCell(cell)
-	if cell.BagBtn then
-		cell.BagBtn:Hide()
+	if cell.BagText then
+		cell.BagText:Hide()
+		cell.sideKey = nil
+		cell.hasDetails = false
+		cell:EnableMouse(false)
 		cell.Text:ClearAllPoints()
 		cell.Text:SetPoint("LEFT", cell, "LEFT", 6, 0)
 		cell.Text:SetPoint("RIGHT", cell, "RIGHT", -6, 0)
@@ -691,6 +696,7 @@ local function InitializeTableRow(row, elementData)
 
 	row.entry = entry
 	row.tab = tab
+	row.HoverBg:Hide()
 	ApplyCellLayoutToRow(row)
 
 	local isSelected = selectedId ~= nil and entry.id == selectedId
