@@ -228,7 +228,7 @@ function Store:DeleteTrade(id)
 	local trades = ns.DB:GetTradesTable()
 	for i = #trades, 1, -1 do
 		if trades[i].id == id then
-			table.remove(trades, i)
+			local removed = table.remove(trades, i)
 			if tradeById then
 				tradeById[id] = nil
 			end
@@ -237,17 +237,35 @@ function Store:DeleteTrade(id)
 			end
 			ns.Events:Trigger("TRADE_DELETED", id)
 			ns.Events:Trigger("LOGS_CHANGED", "trade")
-			return true
+			return removed, i
 		end
 	end
-	return false
+	return nil, nil
+end
+
+function Store:InsertTradeAt(entry, index)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	local trades = ns.DB:GetTradesTable()
+	local pos = math.max(1, math.min(index or (#trades + 1), #trades + 1))
+	table.insert(trades, pos, entry)
+	if tradeById and entry.id then
+		tradeById[entry.id] = entry
+	end
+	if tradeSearchIndex and entry.id then
+		tradeSearchIndex[entry.id] = BuildTradeSearchText(entry)
+	end
+	ns.Events:Trigger("TRADE_LOGGED", entry)
+	ns.Events:Trigger("LOGS_CHANGED", "trade")
+	return entry
 end
 
 function Store:DeleteMail(id)
 	local mails = ns.DB:GetMailsTable()
 	for i = #mails, 1, -1 do
 		if mails[i].id == id then
-			table.remove(mails, i)
+			local removed = table.remove(mails, i)
 			if mailById then
 				mailById[id] = nil
 			end
@@ -256,10 +274,94 @@ function Store:DeleteMail(id)
 			end
 			ns.Events:Trigger("MAIL_DELETED", id)
 			ns.Events:Trigger("LOGS_CHANGED", "mail")
+			return removed, i
+		end
+	end
+	return nil, nil
+end
+
+function Store:InsertMailAt(entry, index)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	local mails = ns.DB:GetMailsTable()
+	local pos = math.max(1, math.min(index or (#mails + 1), #mails + 1))
+	table.insert(mails, pos, entry)
+	if mailById and entry.id then
+		mailById[entry.id] = entry
+	end
+	if mailSearchIndex and entry.id then
+		mailSearchIndex[entry.id] = BuildMailSearchText(entry)
+	end
+	ns.Events:Trigger("MAIL_LOGGED", entry)
+	ns.Events:Trigger("LOGS_CHANGED", "mail")
+	return entry
+end
+
+function Store.IsSystemMail(entry)
+	if type(entry) ~= "table" then
+		return false
+	end
+	if entry.isSystem ~= nil then
+		return entry.isSystem == true
+	end
+	if entry.isAH == true then
+		return true
+	end
+	if entry.direction == "received" then
+		local sender = entry.sender
+		if type(sender) == "string" and sender ~= "" and not sender:find("-", 1, true) then
 			return true
 		end
 	end
 	return false
+end
+
+function Store.GetTradeItemsForDisplay(entry, side)
+	local source = side == "give" and entry.playerItems or entry.targetItems
+	local items = {}
+	if type(source) ~= "table" then
+		return items
+	end
+	for i = 1, #source do
+		local item = source[i]
+		if type(item) == "table" and not item.isEnchantSlot and (item.slot or i) <= 6 then
+			items[#items + 1] = item
+		end
+	end
+	return items
+end
+
+function Store:GetKnownCharacters()
+	local seen = {}
+	local list = {}
+
+	local function AddChar(name)
+		if type(name) == "string" and name ~= "" and name:find("-", 1, true) and not seen[name] then
+			seen[name] = true
+			list[#list + 1] = name
+		end
+	end
+
+	local current = ns.Compat and ns.Compat:GetPlayerFullName() or ""
+	AddChar(current)
+
+	local trades = ns.DB:GetTradesTable()
+	for i = 1, #trades do
+		AddChar(trades[i].player)
+	end
+
+	local mails = ns.DB:GetMailsTable()
+	for i = 1, #mails do
+		local m = mails[i]
+		if m.direction == "sent" then
+			AddChar(m.sender)
+		elseif m.direction == "received" then
+			AddChar(m.receiver)
+		end
+	end
+
+	return list
 end
 
 function Store:ClearTrades()

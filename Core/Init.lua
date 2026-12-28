@@ -106,6 +106,10 @@ lifecycleFrame:SetScript("OnEvent", function(self, event, arg1)
 			ns.MailLogger:Initialize()
 		end
 
+		if ns.LogWindow and ns.LogWindow.Initialize then
+			ns.LogWindow:Initialize()
+		end
+
 		if ns.Options and ns.Options.Initialize then
 			ns.Options:Initialize()
 		end

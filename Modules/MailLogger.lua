@@ -140,6 +140,7 @@ local function CaptureOutgoingMail(receiver, subject, body)
 		money = codAmount > 0 and 0 or sendMoney,
 		codAmount = codAmount,
 		isAH = false,
+		isSystem = false,
 		items = items,
 	}
 end
@@ -219,6 +220,7 @@ local function CaptureIncomingMail(index, readBodyNow)
 		money = header.codAmount > 0 and 0 or (header.money or 0),
 		codAmount = header.codAmount or 0,
 		isAH = isAH,
+		isSystem = (not header.canReply) or header.isGM or isAH,
 		items = items,
 	})
 end

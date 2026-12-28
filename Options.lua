@@ -184,11 +184,53 @@ SLASH_BOOSTINGTOOLS1 = "/boostingtools"
 SLASH_BOOSTINGTOOLS2 = "/btools"
 SlashCmdList.BOOSTINGTOOLS = function(input)
 	local command = type(input) == "string" and input:lower():match("^%s*(%S*)") or ""
-	if command == "" or command == "options" or command == "settings" then
+	if command == "" then
+		if ns.LogWindow and ns.LogWindow.Toggle then
+			ns.LogWindow:Toggle()
+		else
+			Options:Open()
+		end
+	elseif command == "mail" or command == "maillog" then
+		if ns.LogWindow and ns.LogWindow.Show then
+			ns.LogWindow:Show("mail")
+		end
+	elseif command == "trade" or command == "tradelog" then
+		if ns.LogWindow and ns.LogWindow.Show then
+			ns.LogWindow:Show("trade")
+		end
+	elseif command == "options" or command == "settings" or command == "config" then
 		Options:Open()
 	elseif command == "status" then
 		PrintStatus()
 	else
 		ns.Print(L.SLASH_HELP)
+	end
+end
+
+-- Retail Minimap Addon Compartment handlers (must be global in _G per Blizzard_Minimap/AddonCompartment.lua)
+function BoostingTools_OnAddonCompartmentClick(_, buttonName)
+	if buttonName == "RightButton" then
+		Options:Open()
+	elseif ns.LogWindow and ns.LogWindow.Toggle then
+		ns.LogWindow:Toggle()
+	end
+end
+
+function BoostingTools_OnAddonCompartmentEnter(_, menuButtonFrame)
+	if not GameTooltip then
+		return
+	end
+	GameTooltip:SetOwner(menuButtonFrame, "ANCHOR_LEFT")
+	GameTooltip:SetText(L.ADDON_NAME, 1, 0.82, 0)
+	GameTooltip:AddLine(string.format(L.COMPARTMENT_COUNTS, ns.Store:GetMailCount(), ns.Store:GetTradeCount()), 0.85, 0.83, 0.78)
+	GameTooltip:AddLine(" ")
+	GameTooltip:AddLine(L.COMPARTMENT_LEFT_CLICK, 0.9, 0.9, 0.9)
+	GameTooltip:AddLine(L.COMPARTMENT_RIGHT_CLICK, 0.9, 0.9, 0.9)
+	GameTooltip:Show()
+end
+
+function BoostingTools_OnAddonCompartmentLeave()
+	if GameTooltip then
+		GameTooltip:Hide()
 	end
 end

@@ -3,6 +3,10 @@
 ## Notes: Trade and mail logging suite for boosters.
 ## Author: Zaazu
 ## Version: @project-version@
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
+## AddonCompartmentFunc: BoostingTools_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: BoostingTools_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: BoostingTools_OnAddonCompartmentLeave
 ## SavedVariables: BoostingToolsDB, BToolsDB
 ## X-Curse-Project-ID: 545028
 
@@ -16,4 +20,8 @@ Core\Store.lua
 Core\Export.lua
 Modules\TradeLogger.lua
 Modules\MailLogger.lua
+UI\Formatting.lua
+UI\CopyDialog.lua
+UI\DetailPopout.lua
+UI\LogWindow.lua
 Options.lua

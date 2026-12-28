@@ -50,8 +50,13 @@ function DB:Initialize()
 	local settings = EnsureTable(db, "settings")
 	local tradeSettings = EnsureTable(settings, "trade")
 	local mailSettings = EnsureTable(settings, "mail")
+	local uiSettings = EnsureTable(settings, "ui")
 	local trades = EnsureTable(db, "trades")
 	local mails = EnsureTable(db, "mails")
+
+	if type(uiSettings.footerGoldMode) ~= "string" then
+		uiSettings.footerGoldMode = "net"
+	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
 		tradeSettings.enabled = legacyStarterEnabled ~= nil and legacyStarterEnabled or true
@@ -101,6 +106,10 @@ end
 
 function DB:GetMailSettings()
 	return self:GetRoot().settings.mail
+end
+
+function DB:GetUISettings()
+	return self:GetRoot().settings.ui
 end
 
 function DB:GetTradesTable()
