@@ -13,7 +13,6 @@ local Compat = {
 }
 ns.Compat = Compat
 
-local cachedPlayerName = nil
 local cachedPlayerRealm = nil
 local cachedPlayerFullName = nil
 
@@ -48,7 +47,6 @@ function Compat:RefreshPlayerIdentity()
 	local safeRealm = Secrets.SafeString(realm, nil) or self.GetNormalizedRealmName()
 
 	if safeName then
-		cachedPlayerName = safeName
 		if safeRealm and safeRealm ~= "" then
 			cachedPlayerRealm = safeRealm
 			cachedPlayerFullName = safeName .. "-" .. safeRealm

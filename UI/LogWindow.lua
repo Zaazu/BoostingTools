@@ -139,10 +139,6 @@ local function GetActiveFilterCount(tab)
 	return count
 end
 
-local function IsDefaultFilters(tab)
-	return GetActiveFilterCount(tab) == 0
-end
-
 local function ResetTabFilters()
 	local f = tabFilters[currentTab]
 	f.timeframe = "all"
@@ -517,6 +513,21 @@ local function UpdateFooterGold()
 	mainFrame.FooterGoldBtn:SetWidth(width)
 end
 
+local function HandleRowClick(row, button)
+	if not row.entry then
+		return
+	end
+	if button == "RightButton" then
+		if IsShiftKeyDown() then
+			DeleteEntryWithUndo(row.tab, row.entry)
+		else
+			OpenRowContextMenu(row, row.entry)
+		end
+	else
+		LogWindow:SelectEntry(row.entry.id)
+	end
+end
+
 local function CreateTableRow(row)
 	row:SetHeight(ROW_HEIGHT)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -587,18 +598,7 @@ local function CreateTableRow(row)
 				GameTooltip:Hide()
 			end)
 			bagBtn:SetScript("OnClick", function(_, button)
-				if not row.entry then
-					return
-				end
-				if button == "RightButton" then
-					if IsShiftKeyDown() then
-						DeleteEntryWithUndo(row.tab, row.entry)
-					else
-						OpenRowContextMenu(row, row.entry)
-					end
-				else
-					LogWindow:SelectEntry(row.entry.id)
-				end
+				HandleRowClick(row, button)
 			end)
 			bagBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 			cell.BagBtn = bagBtn
@@ -606,9 +606,6 @@ local function CreateTableRow(row)
 
 		row.Cells[i] = cell
 	end
-
-	-- Time cell tooltip
-	row.Cells[1]:EnableMouse(false)
 
 	row:SetScript("OnEnter", function(self)
 		if not self.entry then
@@ -631,18 +628,7 @@ local function CreateTableRow(row)
 	end)
 
 	row:SetScript("OnClick", function(self, button)
-		if not self.entry then
-			return
-		end
-		if button == "RightButton" then
-			if IsShiftKeyDown() then
-				DeleteEntryWithUndo(self.tab, self.entry)
-			else
-				OpenRowContextMenu(self, self.entry)
-			end
-		else
-			LogWindow:SelectEntry(self.entry.id)
-		end
+		HandleRowClick(self, button)
 	end)
 end
 
@@ -664,7 +650,7 @@ local function ApplyCellLayoutToRow(row)
 	end
 end
 
-local function BindAttachmentCell(cell, tab, items, money, isCOD, sideKey)
+local function BindAttachmentCell(cell, items, money, isCOD, sideKey)
 	local count = #items
 	cell.BagBtn.itemCount = count
 	cell.BagBtn.sideKey = sideKey
@@ -736,7 +722,7 @@ local function InitializeTableRow(row, elementData)
 
 		local isCOD = (entry.codAmount or 0) > 0
 		local goldAmount = isCOD and entry.codAmount or (entry.money or 0)
-		BindAttachmentCell(row.Cells[7], "mail", entry.items or {}, goldAmount, isCOD, "mail")
+		BindAttachmentCell(row.Cells[7], entry.items or {}, goldAmount, isCOD, "mail")
 	else
 		row.Cells[2].Text:SetText(UIFormat.FormatTradeStatusBadge(entry.status))
 		row.Cells[3].Text:SetText("|cffcbc5b9" .. (entry.zone or "") .. "|r")
@@ -745,8 +731,8 @@ local function InitializeTableRow(row, elementData)
 
 		local giveItems = ns.Store.GetTradeItemsForDisplay(entry, "give")
 		local recvItems = ns.Store.GetTradeItemsForDisplay(entry, "recv")
-		BindAttachmentCell(row.Cells[6], "trade", giveItems, entry.playerMoney or 0, false, "give")
-		BindAttachmentCell(row.Cells[7], "trade", recvItems, entry.targetMoney or 0, false, "recv")
+		BindAttachmentCell(row.Cells[6], giveItems, entry.playerMoney or 0, false, "give")
+		BindAttachmentCell(row.Cells[7], recvItems, entry.targetMoney or 0, false, "recv")
 	end
 end
 
@@ -951,7 +937,7 @@ function LogWindow:Refresh()
 
 	-- Empty state handling
 	if #filteredEntries == 0 then
-		local hasActiveSearchOrFilters = (tabSearch[currentTab] ~= "") or not IsDefaultFilters(currentTab)
+		local hasActiveSearchOrFilters = (tabSearch[currentTab] ~= "") or GetActiveFilterCount(currentTab) > 0
 		if totalCount == 0 then
 			mainFrame.EmptyTitle:SetText(currentTab == "mail" and L.UI_EMPTY_MAIL_TITLE or L.UI_EMPTY_TRADE_TITLE)
 			mainFrame.EmptyDesc:SetText(L.UI_EMPTY_RECORDED_DESC)

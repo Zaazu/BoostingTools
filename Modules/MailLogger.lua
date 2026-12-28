@@ -12,17 +12,10 @@ local isReadingInboxText = false
 local hooksInstalled = false
 
 local function FormatCopperPlain(copper)
-	copper = math.floor(tonumber(copper) or 0)
-	local gold = math.floor(copper / 10000)
-	local silver = math.floor((copper % 10000) / 100)
-	local remCopper = copper % 100
-
-	if gold > 0 then
-		return string.format("%dg %ds %dc", gold, silver, remCopper)
-	elseif silver > 0 then
-		return string.format("%ds %dc", silver, remCopper)
+	if ns.UIFormat and type(ns.UIFormat.FormatMoneyPlain) == "function" then
+		return ns.UIFormat.FormatMoneyPlain(copper)
 	end
-	return string.format("%dc", remCopper)
+	return tostring(math.floor(tonumber(copper) or 0)) .. "c"
 end
 
 local function BuildInvoiceBody(invoice)

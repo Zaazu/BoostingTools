@@ -368,38 +368,6 @@ function Store.GetTradeItemsForDisplay(entry, side)
 	return items
 end
 
-function Store:GetKnownCharacters()
-	local seen = {}
-	local list = {}
-
-	local function AddChar(name)
-		if type(name) == "string" and name ~= "" and name:find("-", 1, true) and not seen[name] then
-			seen[name] = true
-			list[#list + 1] = name
-		end
-	end
-
-	local current = ns.Compat and ns.Compat:GetPlayerFullName() or ""
-	AddChar(current)
-
-	local trades = ns.DB:GetTradesTable()
-	for i = 1, #trades do
-		AddChar(trades[i].player)
-	end
-
-	local mails = ns.DB:GetMailsTable()
-	for i = 1, #mails do
-		local m = mails[i]
-		if m.direction == "sent" then
-			AddChar(m.sender)
-		elseif m.direction == "received" then
-			AddChar(m.receiver)
-		end
-	end
-
-	return list
-end
-
 function Store:ClearTrades()
 	local trades = ns.DB:GetTradesTable()
 	for i = #trades, 1, -1 do

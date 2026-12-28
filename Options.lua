@@ -51,6 +51,23 @@ local function AddSectionHeader(layout, text)
 	end
 end
 
+local function RegisterBooleanOption(category, varSuffix, key, tbl, label, tooltip, eventKey)
+	local setting = Settings.RegisterAddOnSetting(
+		category,
+		addonName .. "_" .. varSuffix,
+		key,
+		tbl,
+		Settings.VarType.Boolean,
+		label,
+		true
+	)
+	setting:SetValueChangedCallback(function(_, value)
+		ns.Events:Trigger("SETTINGS_CHANGED", eventKey, value)
+	end)
+	Settings.CreateCheckbox(category, setting, tooltip)
+	return setting
+end
+
 function Options:Initialize()
 	if self.category then
 		return
@@ -75,65 +92,13 @@ function Options:Initialize()
 
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)
-
-	local tradeEnabledSetting = Settings.RegisterAddOnSetting(
-		category,
-		addonName .. "_TRADE_ENABLED",
-		"enabled",
-		tradeSettings,
-		Settings.VarType.Boolean,
-		L.OPTIONS_TRADE_ENABLED,
-		true
-	)
-	tradeEnabledSetting:SetValueChangedCallback(function(_, value)
-		ns.Events:Trigger("SETTINGS_CHANGED", "trade.enabled", value)
-	end)
-	Settings.CreateCheckbox(category, tradeEnabledSetting, L.OPTIONS_TRADE_ENABLED_TOOLTIP)
+	RegisterBooleanOption(category, "TRADE_ENABLED", "enabled", tradeSettings, L.OPTIONS_TRADE_ENABLED, L.OPTIONS_TRADE_ENABLED_TOOLTIP, "trade.enabled")
 
 	-- Mail Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_MAIL)
-
-	local mailEnabledSetting = Settings.RegisterAddOnSetting(
-		category,
-		addonName .. "_MAIL_ENABLED",
-		"enabled",
-		mailSettings,
-		Settings.VarType.Boolean,
-		L.OPTIONS_MAIL_ENABLED,
-		true
-	)
-	mailEnabledSetting:SetValueChangedCallback(function(_, value)
-		ns.Events:Trigger("SETTINGS_CHANGED", "mail.enabled", value)
-	end)
-	Settings.CreateCheckbox(category, mailEnabledSetting, L.OPTIONS_MAIL_ENABLED_TOOLTIP)
-
-	local mailSentSetting = Settings.RegisterAddOnSetting(
-		category,
-		addonName .. "_MAIL_LOG_SENT",
-		"logSent",
-		mailSettings,
-		Settings.VarType.Boolean,
-		L.OPTIONS_MAIL_LOG_SENT,
-		true
-	)
-	mailSentSetting:SetValueChangedCallback(function(_, value)
-		ns.Events:Trigger("SETTINGS_CHANGED", "mail.logSent", value)
-	end)
-	Settings.CreateCheckbox(category, mailSentSetting, L.OPTIONS_MAIL_LOG_SENT_TOOLTIP)
-
-	local mailReceivedSetting = Settings.RegisterAddOnSetting(
-		category,
-		addonName .. "_MAIL_LOG_RECEIVED",
-		"logReceived",
-		mailSettings,
-		Settings.VarType.Boolean,
-		L.OPTIONS_MAIL_LOG_RECEIVED,
-		true
-	)
-	mailReceivedSetting:SetValueChangedCallback(function(_, value)
-		ns.Events:Trigger("SETTINGS_CHANGED", "mail.logReceived", value)
-	end)
-	Settings.CreateCheckbox(category, mailReceivedSetting, L.OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP)
+	RegisterBooleanOption(category, "MAIL_ENABLED", "enabled", mailSettings, L.OPTIONS_MAIL_ENABLED, L.OPTIONS_MAIL_ENABLED_TOOLTIP, "mail.enabled")
+	RegisterBooleanOption(category, "MAIL_LOG_SENT", "logSent", mailSettings, L.OPTIONS_MAIL_LOG_SENT, L.OPTIONS_MAIL_LOG_SENT_TOOLTIP, "mail.logSent")
+	RegisterBooleanOption(category, "MAIL_LOG_RECEIVED", "logReceived", mailSettings, L.OPTIONS_MAIL_LOG_RECEIVED, L.OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP, "mail.logReceived")
 
 	-- Data & Migration section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_DATA)

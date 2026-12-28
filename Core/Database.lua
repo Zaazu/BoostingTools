@@ -36,14 +36,6 @@ function DB:Initialize()
 	end
 
 	local db = BoostingToolsDB
-	local version = type(db.schemaVersion) == "number" and db.schemaVersion or 0
-
-	-- Handle upgrade from initial starter scaffold (schemaVersion == 1 with top-level `enabled`)
-	local legacyStarterEnabled = nil
-	if version == 1 and type(db.enabled) == "boolean" then
-		legacyStarterEnabled = db.enabled
-		db.enabled = nil
-	end
 
 	local meta = EnsureTable(db, "meta")
 	local migrations = EnsureTable(db, "migrations")
@@ -59,11 +51,11 @@ function DB:Initialize()
 	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
-		tradeSettings.enabled = legacyStarterEnabled ~= nil and legacyStarterEnabled or true
+		tradeSettings.enabled = true
 	end
 
 	if type(mailSettings.enabled) ~= "boolean" then
-		mailSettings.enabled = legacyStarterEnabled ~= nil and legacyStarterEnabled or true
+		mailSettings.enabled = true
 	end
 	if type(mailSettings.logSent) ~= "boolean" then
 		mailSettings.logSent = true
