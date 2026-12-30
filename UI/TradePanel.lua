@@ -19,6 +19,7 @@ local MAX_RENDERED_CARDS = 60
 local TIMEFRAME_SECONDS = {
 	["24h"] = 86400,
 	["7d"] = 86400 * 7,
+	["30d"] = 86400 * 30,
 }
 
 local panelFrame = nil
@@ -393,7 +394,7 @@ local function CreateOfferMiniBox(card, sideKey)
 	box:SetBackdropBorderColor(0.20, 0.22, 0.27, 0.85)
 
 	local label = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	label:SetPoint("LEFT", box, "LEFT", 6, 0)
+	label:SetPoint("LEFT", box, "LEFT", 5, 0)
 	label:SetText(isGive and ns.L.UI_TP_GIVE or ns.L.UI_TP_RECV)
 	if isGive then
 		label:SetTextColor(0.84, 0.65, 0.35)
@@ -405,18 +406,17 @@ local function CreateOfferMiniBox(card, sideKey)
 	local bagIcon = box:CreateTexture(nil, "ARTWORK")
 	bagIcon:SetAtlas("ParagonReputation_Bag", false)
 	bagIcon:SetSize(11, 13)
-	bagIcon:SetPoint("LEFT", label, "RIGHT", 5, 0)
-	bagIcon:Hide()
+	bagIcon:SetPoint("LEFT", label, "RIGHT", 4, 0)
 	box.BagIcon = bagIcon
 
 	local bagCount = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	bagCount:SetPoint("LEFT", bagIcon, "RIGHT", 2, 0)
-	bagCount:SetTextColor(0.90, 0.81, 0.60)
-	bagCount:Hide()
+	bagCount:SetWordWrap(false)
 	box.BagCount = bagCount
 
 	local goldText = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	goldText:SetPoint("RIGHT", box, "RIGHT", -6, 0)
+	goldText:SetPoint("LEFT", bagCount, "RIGHT", 2, 0)
+	goldText:SetPoint("RIGHT", box, "RIGHT", -5, 0)
 	goldText:SetJustifyH("RIGHT")
 	goldText:SetWordWrap(false)
 	box.GoldText = goldText
@@ -632,18 +632,17 @@ end
 
 local function BindOfferMiniBox(box, items, money, isVoid)
 	local count = #items
-	box.GoldText:ClearAllPoints()
 	if count > 0 then
-		box.BagIcon:Show()
-		box.BagCount:SetText("x" .. tostring(count))
-		box.BagCount:Show()
-		box.GoldText:SetPoint("LEFT", box.BagCount, "RIGHT", 2, 0)
+		box.BagIcon:SetDesaturated(false)
+		box.BagIcon:SetAlpha(1.0)
+		box.BagCount:SetText("|cffd7b26dx" .. tostring(count) .. "|r")
 	else
-		box.BagIcon:Hide()
-		box.BagCount:Hide()
-		box.GoldText:SetPoint("LEFT", box.Label, "RIGHT", 4, 0)
+		box.BagIcon:SetDesaturated(true)
+		box.BagIcon:SetAlpha(0.32)
+		box.BagCount:SetText("|cff525660x0|r")
 	end
-	box.GoldText:SetPoint("RIGHT", box, "RIGHT", -6, 0)
+	box.BagIcon:Show()
+	box.BagCount:Show()
 
 	local goldStr = UIFormat.FormatMoneyRounded(money, false)
 	if isVoid and (money or 0) > 0 then
@@ -913,11 +912,14 @@ local function CreateTradePanel()
 	f:Hide()
 
 	if f.TitleContainer and f.TitleContainer.TitleText then
+		local titleIcon = type(CreateAtlasMarkup) == "function"
+			and CreateAtlasMarkup("uitools-icon-refresh", 14, 14, 0, 0)
+			or "|A:uitools-icon-refresh:14:14:0:0|a"
 		f.TitleContainer.TitleText:ClearAllPoints()
 		f.TitleContainer.TitleText:SetPoint("LEFT", f.TitleContainer, "LEFT", 8, 0)
-		f.TitleContainer.TitleText:SetPoint("RIGHT", f.TitleContainer, "RIGHT", -96, 0)
+		f.TitleContainer.TitleText:SetPoint("RIGHT", f.TitleContainer, "RIGHT", -108, 0)
 		f.TitleContainer.TitleText:SetJustifyH("LEFT")
-		f.TitleContainer.TitleText:SetText(L.UI_TP_TITLE)
+		f.TitleContainer.TitleText:SetText(titleIcon .. " " .. L.UI_TP_TITLE)
 	end
 
 	local headerLevel = f:GetFrameLevel() + 510
@@ -947,10 +949,13 @@ local function CreateTradePanel()
 	f.CollapseBtn = collapseBtn
 
 	local fullLogBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-	fullLogBtn:SetSize(64, 20)
+	fullLogBtn:SetSize(78, 20)
 	fullLogBtn:SetPoint("RIGHT", collapseBtn, "LEFT", -3, 0)
 	fullLogBtn:SetFrameLevel(headerLevel)
-	fullLogBtn:SetText(L.UI_TP_FULL_LOG)
+	local fullLogIcon = type(CreateAtlasMarkup) == "function"
+		and CreateAtlasMarkup("common-search-magnifyingglass", 11, 11, 0, 0, 242, 214, 132)
+		or "|A:common-search-magnifyingglass:11:11:0:0:242:214:132|a"
+	fullLogBtn:SetText(fullLogIcon .. " " .. L.UI_TP_FULL_LOG)
 	fullLogBtn:SetScript("OnClick", function()
 		if ns.LogWindow and type(ns.LogWindow.OpenFiltered) == "function" then
 			ns.LogWindow:OpenFiltered("trade", activeTargetName)
@@ -1065,54 +1070,20 @@ local function CreateTradePanel()
 	end)
 	f.ChkDone = chkDone
 
-	-- Compact 3-way Timeframe Segmented Pill (All | 24h | 7d)
-	local tfTrack = CreateFrame("Frame", nil, filterRow, "BackdropTemplate")
-	tfTrack:SetSize(98, 20)
-	tfTrack:SetPoint("RIGHT", filterRow, "RIGHT", 0, 0)
-	tfTrack:SetBackdrop({
-		bgFile = "Interface\\Buttons\\WHITE8x8",
-		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-		edgeSize = 8,
-		insets = { left = 2, right = 2, top = 2, bottom = 2 },
-	})
-	tfTrack:SetBackdropColor(0.05, 0.06, 0.08, 0.95)
-	tfTrack:SetBackdropBorderColor(0.28, 0.25, 0.20, 0.9)
-
-	local tfDefs = {
-		{ key = "all", label = L.UI_TF_SHORT_ALL },
-		{ key = "24h", label = L.UI_TF_SHORT_24H },
-		{ key = "7d", label = L.UI_TF_SHORT_7D },
-	}
-	f.TimeframeButtons = {}
-	local segW = 31
-	for i = 1, #tfDefs do
-		local def = tfDefs[i]
-		local b = CreateFrame("Button", nil, tfTrack, "BackdropTemplate")
-		b:SetSize(segW, 16)
-		b:SetPoint("LEFT", tfTrack, "LEFT", 2 + (i - 1) * segW, 0)
-		b:SetBackdrop({
-			bgFile = "Interface\\Buttons\\WHITE8x8",
-			edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-			edgeSize = 6,
-			insets = { left = 1, right = 1, top = 1, bottom = 1 },
-		})
-		local bText = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		bText:SetPoint("CENTER", b, "CENTER", 0, 0)
-		bText:SetText(def.label)
-		b.Text = bText
-		b.tfKey = def.key
-
-		b:SetScript("OnClick", function(self)
-			local settings = GetPanelSettings()
-			if settings.timeframe == self.tfKey then
-				return
-			end
-			PlayClickSound()
-			settings.timeframe = self.tfKey
-			TradePanel:Refresh()
-		end)
-		f.TimeframeButtons[i] = b
-	end
+	-- Compact 4-way sliding Timeframe segmented pill (shared with FilterPopover)
+	local tfControl = ns.FilterPopover.CreateSegmentedControl(filterRow, 134, 22)
+	tfControl:SetPoint("RIGHT", filterRow, "RIGHT", 0, 0)
+	tfControl:SetOptions({
+		{ value = "all", label = L.UI_TF_SHORT_ALL },
+		{ value = "24h", label = L.UI_TF_SHORT_24H },
+		{ value = "7d", label = L.UI_TF_SHORT_7D },
+		{ value = "30d", label = L.UI_TF_SHORT_30D },
+	}, GetPanelSettings().timeframe, function(val)
+		local settings = GetPanelSettings()
+		settings.timeframe = val
+		TradePanel:Refresh(true)
+	end)
+	f.TimeframeControl = tfControl
 
 	-- Scrollable Trade Card Inset
 	local inset = CreateFrame("Frame", nil, body, "InsetFrameTemplate")
@@ -1169,7 +1140,7 @@ local function CreateTradePanel()
 		settings.thisCharOnly = false
 		settings.completedOnly = false
 		settings.timeframe = "all"
-		TradePanel:Refresh()
+		TradePanel:Refresh(true)
 	end)
 	empty.ShowAllBtn = showAllBtn
 	f.EmptyState = empty
@@ -1255,7 +1226,7 @@ local function IsPanelActive()
 	return (panelFrame and panelFrame:IsShown()) or (railFrame and railFrame:IsShown())
 end
 
-function TradePanel:Refresh()
+function TradePanel:Refresh(animateSegments)
 	if not panelFrame or not TradeFrame or not TradeFrame:IsShown() then
 		return
 	end
@@ -1342,18 +1313,8 @@ function TradePanel:Refresh()
 	f.ChkChar:SetCheckedState(settings.thisCharOnly)
 	f.ChkDone:SetCheckedState(settings.completedOnly)
 
-	for i = 1, #f.TimeframeButtons do
-		local b = f.TimeframeButtons[i]
-		local active = b.tfKey == settings.timeframe
-		if active then
-			b:SetBackdropColor(0.30, 0.23, 0.11, 0.95)
-			b:SetBackdropBorderColor(0.75, 0.59, 0.30, 1)
-			b.Text:SetTextColor(1, 0.82, 0)
-		else
-			b:SetBackdropColor(0, 0, 0, 0)
-			b:SetBackdropBorderColor(0, 0, 0, 0)
-			b.Text:SetTextColor(0.65, 0.63, 0.59)
-		end
+	if f.TimeframeControl and f.TimeframeControl.selectedValue ~= settings.timeframe then
+		f.TimeframeControl:SetValue(settings.timeframe, animateSegments == true)
 	end
 
 	-- Trade Cards or Empty/Restricted State

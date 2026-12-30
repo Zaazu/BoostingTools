@@ -259,6 +259,8 @@ local function CreateSegmentedControl(parent, width, height)
 	return track
 end
 
+FilterPopover.CreateSegmentedControl = CreateSegmentedControl
+
 local function CreateSectionLabel(parent, text)
 	local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	fs:SetTextColor(0.62, 0.60, 0.56)
