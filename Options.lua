@@ -125,6 +125,59 @@ function Options:Initialize()
 	RegisterBooleanOption(category, "MAIL_LOG_SENT", "logSent", mailSettings, L.OPTIONS_MAIL_LOG_SENT, L.OPTIONS_MAIL_LOG_SENT_TOOLTIP, "mail.logSent")
 	RegisterBooleanOption(category, "MAIL_LOG_RECEIVED", "logReceived", mailSettings, L.OPTIONS_MAIL_LOG_RECEIVED, L.OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP, "mail.logReceived")
 
+	-- Character Info Overlay section
+	AddSectionHeader(layout, L.OPTIONS_SECTION_CHAR_INFO)
+	if type(Settings.RegisterProxySetting) == "function" then
+		local charInfoEnabledSetting = Settings.RegisterProxySetting(
+			category,
+			addonName .. "_CHAR_INFO_ENABLED",
+			Settings.VarType.Boolean,
+			L.OPTIONS_CHAR_INFO_ENABLED,
+			false,
+			function()
+				return ns.DB:GetCharInfoSettings().enabled == true
+			end,
+			function(value)
+				if ns.CharInfoOverlay and ns.CharInfoOverlay.SetEnabled then
+					ns.CharInfoOverlay:SetEnabled(value == true)
+				end
+			end
+		)
+		Settings.CreateCheckbox(category, charInfoEnabledSetting, L.OPTIONS_CHAR_INFO_ENABLED_TOOLTIP)
+
+		local charInfoLockedSetting = Settings.RegisterProxySetting(
+			category,
+			addonName .. "_CHAR_INFO_LOCKED",
+			Settings.VarType.Boolean,
+			L.OPTIONS_CHAR_INFO_LOCKED,
+			false,
+			function()
+				return ns.DB:GetCharInfoSettings().locked == true
+			end,
+			function(value)
+				if ns.CharInfoOverlay and ns.CharInfoOverlay.SetLocked then
+					ns.CharInfoOverlay:SetLocked(value == true)
+				end
+			end
+		)
+		Settings.CreateCheckbox(category, charInfoLockedSetting, L.OPTIONS_CHAR_INFO_LOCKED_TOOLTIP)
+	end
+
+	if layout and type(layout.AddInitializer) == "function" and type(CreateSettingsButtonInitializer) == "function" then
+		local resetCharInfoInitializer = CreateSettingsButtonInitializer(
+			L.OPTIONS_CHAR_INFO_RESET_LABEL,
+			L.OPTIONS_CHAR_INFO_RESET_BUTTON,
+			function()
+				if ns.CharInfoOverlay and ns.CharInfoOverlay.ResetGeometry then
+					ns.CharInfoOverlay:ResetGeometry(true)
+				end
+			end,
+			L.OPTIONS_CHAR_INFO_RESET_TOOLTIP,
+			true
+		)
+		layout:AddInitializer(resetCharInfoInitializer)
+	end
+
 	-- Data & Migration section (only shown while legacy v1 backup BToolsDB exists)
 	if ns.Migration and type(ns.Migration.HasLegacyBackup) == "function" and ns.Migration:HasLegacyBackup() then
 		local function HasLegacyBackupPredicate()
@@ -193,7 +246,10 @@ end
 SLASH_BOOSTINGTOOLS1 = "/boostingtools"
 SLASH_BOOSTINGTOOLS2 = "/btools"
 SlashCmdList.BOOSTINGTOOLS = function(input)
-	local command = type(input) == "string" and input:lower():match("^%s*(%S*)") or ""
+	local raw = type(input) == "string" and input:lower() or ""
+	local command, subcommand = raw:match("^%s*(%S*)%s*(%S*)")
+	command = command or ""
+	subcommand = subcommand or ""
 	if command == "" then
 		if ns.LogWindow and ns.LogWindow.Toggle then
 			ns.LogWindow:Toggle()
@@ -207,6 +263,18 @@ SlashCmdList.BOOSTINGTOOLS = function(input)
 	elseif command == "trade" or command == "tradelog" then
 		if ns.LogWindow and ns.LogWindow.Show then
 			ns.LogWindow:Show("trade")
+		end
+	elseif command == "overlay" then
+		if ns.CharInfoOverlay then
+			if subcommand == "lock" then
+				ns.CharInfoOverlay:ToggleLocked(true)
+			elseif subcommand == "unlock" then
+				ns.CharInfoOverlay:SetLocked(false, true)
+			elseif subcommand == "reset" then
+				ns.CharInfoOverlay:ResetGeometry(true)
+			else
+				ns.CharInfoOverlay:Toggle(true)
+			end
 		end
 	elseif command == "minimap" then
 		if ns.MinimapButton and ns.MinimapButton.Toggle then

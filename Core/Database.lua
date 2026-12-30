@@ -42,6 +42,7 @@ function DB:Initialize()
 	local settings = EnsureTable(db, "settings")
 	local tradeSettings = EnsureTable(settings, "trade")
 	local mailSettings = EnsureTable(settings, "mail")
+	local charInfoSettings = EnsureTable(settings, "charInfo")
 	local uiSettings = EnsureTable(settings, "ui")
 	local tradePanelSettings = EnsureTable(uiSettings, "tradePanel")
 	local minimapSettings = EnsureTable(settings, "minimap")
@@ -85,6 +86,31 @@ function DB:Initialize()
 		mailSettings.logReceived = true
 	end
 
+	if type(charInfoSettings.enabled) ~= "boolean" then
+		charInfoSettings.enabled = false
+	end
+	if type(charInfoSettings.locked) ~= "boolean" then
+		charInfoSettings.locked = false
+	end
+	if type(charInfoSettings.width) ~= "number" then
+		charInfoSettings.width = 260
+	end
+	if type(charInfoSettings.height) ~= "number" then
+		charInfoSettings.height = 84
+	end
+	if type(charInfoSettings.point) ~= "string" then
+		charInfoSettings.point = "TOP"
+	end
+	if type(charInfoSettings.relPoint) ~= "string" then
+		charInfoSettings.relPoint = "TOP"
+	end
+	if type(charInfoSettings.x) ~= "number" then
+		charInfoSettings.x = 0
+	end
+	if type(charInfoSettings.y) ~= "number" then
+		charInfoSettings.y = -24
+	end
+
 	if type(migrations.v1Completed) ~= "boolean" then
 		migrations.v1Completed = false
 	end
@@ -119,6 +145,10 @@ end
 
 function DB:GetMailSettings()
 	return self:GetRoot().settings.mail
+end
+
+function DB:GetCharInfoSettings()
+	return self:GetRoot().settings.charInfo
 end
 
 function DB:GetUISettings()

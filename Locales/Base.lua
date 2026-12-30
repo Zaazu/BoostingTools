@@ -21,6 +21,15 @@ local L = {
 	OPTIONS_MAIL_LOG_RECEIVED = "Log received mail",
 	OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP = "Record incoming mail when opened or looted.",
 
+	OPTIONS_SECTION_CHAR_INFO = "Character Info Overlay",
+	OPTIONS_CHAR_INFO_ENABLED = "Show character info overlay",
+	OPTIONS_CHAR_INFO_ENABLED_TOOLTIP = "Display a movable, resizable on-screen overlay showing your current character name and realm.",
+	OPTIONS_CHAR_INFO_LOCKED = "Lock character info overlay",
+	OPTIONS_CHAR_INFO_LOCKED_TOOLTIP = "Make the overlay transparent and click-through so it never blocks clicks in the world.",
+	OPTIONS_CHAR_INFO_RESET_LABEL = "Overlay Position & Size",
+	OPTIONS_CHAR_INFO_RESET_BUTTON = "Reset Overlay",
+	OPTIONS_CHAR_INFO_RESET_TOOLTIP = "Reset the Character Info overlay back to its default position and size.",
+
 	OPTIONS_SECTION_DATA = "Data & Migration",
 	OPTIONS_CLEAR_V1_BACKUP_LABEL = "Legacy v1 Backup",
 	OPTIONS_CLEAR_V1_BACKUP_BUTTON = "Clear v1 Backup",
@@ -41,7 +50,7 @@ local L = {
 	STATUS_BACKUP_PRESENT = "present (%d trades, %d mails)",
 	STATUS_BACKUP_ABSENT = "none",
 
-	SLASH_HELP = "Commands: /btools (toggle log window), /btools mail, /btools trade, /btools minimap, /btools settings, /btools status.",
+	SLASH_HELP = "Commands: /btools (toggle log window), /btools mail, /btools trade, /btools overlay [lock/unlock/reset], /btools minimap, /btools settings, /btools status.",
 	OPTIONS_UNAVAILABLE = "Addon options are unavailable in this client state.",
 	CANNOT_OPEN_IN_COMBAT = "Cannot open options during combat.",
 
@@ -233,6 +242,17 @@ local L = {
 	UI_TP_SUMMARY_OUT = "Out (- Give)",
 	UI_TP_SUMMARY_VOID_EXCLUDED = "%d Void %s excluded",
 	UI_TP_SUMMARY_VOID_NOTE = "Excludes Void (cancelled/failed) trades from totals.",
+
+	-- Character Info Overlay
+	UI_CHAR_INFO_TOOLTIP_TITLE = "Character Info Overlay",
+	UI_CHAR_INFO_TOOLTIP_DRAG = "Left-drag: Move overlay",
+	UI_CHAR_INFO_TOOLTIP_RESIZE = "Corner handle: Resize (text auto-scales)",
+	UI_CHAR_INFO_TOOLTIP_LOCK = "Right-click: Lock (transparent & click-through)",
+	UI_CHAR_INFO_LOCKED_MSG = "Character Info overlay locked. Use /btools overlay lock or Settings to unlock it.",
+	UI_CHAR_INFO_UNLOCKED_MSG = "Character Info overlay unlocked. Drag to move, resize from the bottom-right corner, or right-click to lock.",
+	UI_CHAR_INFO_SHOWN_MSG = "Character Info overlay shown.",
+	UI_CHAR_INFO_HIDDEN_MSG = "Character Info overlay hidden.",
+	UI_CHAR_INFO_RESET_MSG = "Character Info overlay position and size reset.",
 }
 
 setmetatable(L, {

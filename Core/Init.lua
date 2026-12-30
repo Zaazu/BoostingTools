@@ -114,6 +114,10 @@ lifecycleFrame:SetScript("OnEvent", function(self, event, arg1)
 			ns.TradePanel:Initialize()
 		end
 
+		if ns.CharInfoOverlay and ns.CharInfoOverlay.Initialize then
+			ns.CharInfoOverlay:Initialize()
+		end
+
 		if ns.MinimapButton and ns.MinimapButton.Initialize then
 			ns.MinimapButton:Initialize()
 		end
