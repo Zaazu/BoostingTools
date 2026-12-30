@@ -48,8 +48,11 @@ end
 
 local function AddSectionHeader(layout, text)
 	if layout and type(layout.AddInitializer) == "function" and type(CreateSettingsListSectionHeaderInitializer) == "function" then
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text))
+		local initializer = CreateSettingsListSectionHeaderInitializer(text)
+		layout:AddInitializer(initializer)
+		return initializer
 	end
+	return nil
 end
 
 local function RegisterBooleanOption(category, varSuffix, key, tbl, label, tooltip, eventKey)
@@ -121,20 +124,38 @@ function Options:Initialize()
 	RegisterBooleanOption(category, "MAIL_LOG_SENT", "logSent", mailSettings, L.OPTIONS_MAIL_LOG_SENT, L.OPTIONS_MAIL_LOG_SENT_TOOLTIP, "mail.logSent")
 	RegisterBooleanOption(category, "MAIL_LOG_RECEIVED", "logReceived", mailSettings, L.OPTIONS_MAIL_LOG_RECEIVED, L.OPTIONS_MAIL_LOG_RECEIVED_TOOLTIP, "mail.logReceived")
 
-	-- Data & Migration section
-	AddSectionHeader(layout, L.OPTIONS_SECTION_DATA)
+	-- Data & Migration section (only shown while legacy v1 backup BToolsDB exists)
+	if ns.Migration and type(ns.Migration.HasLegacyBackup) == "function" and ns.Migration:HasLegacyBackup() then
+		local function HasLegacyBackupPredicate()
+			return ns.Migration and ns.Migration:HasLegacyBackup() or false
+		end
 
-	if layout and type(layout.AddInitializer) == "function" and type(CreateSettingsButtonInitializer) == "function" then
-		local clearBackupInitializer = CreateSettingsButtonInitializer(
-			L.OPTIONS_CLEAR_V1_BACKUP_LABEL,
-			L.OPTIONS_CLEAR_V1_BACKUP_BUTTON,
-			function()
-				Options:RequestClearLegacyBackup()
-			end,
-			L.OPTIONS_CLEAR_V1_BACKUP_TOOLTIP,
-			true
-		)
-		layout:AddInitializer(clearBackupInitializer)
+		local dataHeader = AddSectionHeader(layout, L.OPTIONS_SECTION_DATA)
+		if dataHeader and type(dataHeader.AddShownPredicate) == "function" then
+			dataHeader:AddShownPredicate(HasLegacyBackupPredicate)
+		end
+
+		if layout and type(layout.AddInitializer) == "function" and type(CreateSettingsButtonInitializer) == "function" then
+			local clearBackupInitializer = CreateSettingsButtonInitializer(
+				L.OPTIONS_CLEAR_V1_BACKUP_LABEL,
+				L.OPTIONS_CLEAR_V1_BACKUP_BUTTON,
+				function()
+					Options:RequestClearLegacyBackup()
+				end,
+				L.OPTIONS_CLEAR_V1_BACKUP_TOOLTIP,
+				true
+			)
+			if type(clearBackupInitializer.AddShownPredicate) == "function" then
+				clearBackupInitializer:AddShownPredicate(HasLegacyBackupPredicate)
+			end
+			layout:AddInitializer(clearBackupInitializer)
+		end
+
+		ns.Events:Register("LEGACY_BACKUP_CLEARED", function()
+			if SettingsPanel and SettingsPanel:IsShown() and SettingsInbound and type(SettingsInbound.RepairDisplay) == "function" then
+				SettingsInbound.RepairDisplay()
+			end
+		end)
 	end
 
 	Settings.RegisterAddOnCategory(category)
