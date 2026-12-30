@@ -878,7 +878,7 @@ end
 
 local function SetupActionsDropdown(dropdown)
 	local L = ns.L
-	dropdown:OverrideText(L.UI_ACTIONS)
+	dropdown:SetText(L.UI_ACTIONS)
 
 	dropdown:SetupMenu(function(_, rootDescription)
 		local count = #filteredEntries
@@ -1203,8 +1203,12 @@ local function CreateMainWindow()
 	filterTrigger:SetPoint("LEFT", searchBox, "RIGHT", 10, 0)
 	f.FilterTrigger = filterTrigger
 
-	local actionsDropdown = CreateFrame("DropdownButton", nil, toolbar, "WowStyle1DropdownTemplate")
-	actionsDropdown:SetWidth(104)
+	local actionsDropdown = CreateFrame("DropdownButton", nil, toolbar, "WowStyle1FilterDropdownTemplate")
+	actionsDropdown.resizeToText = false
+	actionsDropdown:SetSize(112, 22)
+	if actionsDropdown.Text then
+		actionsDropdown.Text:SetHeight(22)
+	end
 	actionsDropdown:SetPoint("RIGHT", toolbar, "RIGHT", 0, 0)
 	SetupActionsDropdown(actionsDropdown)
 	f.ActionsDropdown = actionsDropdown
