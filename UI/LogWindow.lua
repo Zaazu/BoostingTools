@@ -15,6 +15,7 @@ local DEFAULT_HEIGHT = 680
 local ROW_HEIGHT = 26
 
 local POPUP_DELETE_ALL = "BOOSTINGTOOLS_DELETE_ALL_LOGS"
+local POPUP_LEGACY_BACKUP_NAG = "BOOSTINGTOOLS_LEGACY_BACKUP_NAG"
 
 local mainFrame = nil
 local currentTab = "mail" -- "mail" | "trade"
@@ -23,6 +24,7 @@ local filteredEntries = {}
 local searchDebounceTimer = nil
 local undoState = nil
 local undoTimer = nil
+local legacyBackupNagShown = false
 
 local tabSearch = {
 	mail = "",
@@ -481,6 +483,50 @@ local function OpenRowContextMenu(owner, entry)
 			DeleteEntryWithUndo(tab, entry)
 		end, { r = 1.0, g = 0.48, b = 0.45 })
 	end)
+end
+
+local function RegisterLegacyBackupNagPopup()
+	if not StaticPopupDialogs or StaticPopupDialogs[POPUP_LEGACY_BACKUP_NAG] then
+		return
+	end
+	local L = ns.L
+	StaticPopupDialogs[POPUP_LEGACY_BACKUP_NAG] = {
+		text = L.POPUP_LEGACY_BACKUP_NAG_TEXT,
+		button1 = L.POPUP_CLEAR_V1_NOW,
+		button2 = L.POPUP_REMIND_LATER,
+		OnAccept = function()
+			local function OpenConfirm()
+				if ns.Options and type(ns.Options.RequestClearLegacyBackup) == "function" then
+					ns.Options:RequestClearLegacyBackup()
+				end
+			end
+			if C_Timer and type(C_Timer.After) == "function" then
+				C_Timer.After(0, OpenConfirm)
+			else
+				OpenConfirm()
+			end
+		end,
+		timeout = 0,
+		whileDead = true,
+		hideOnEscape = true,
+		preferredIndex = 3,
+	}
+end
+
+local function MaybeShowLegacyBackupNag()
+	if legacyBackupNagShown then
+		return
+	end
+	if not (ns.Migration and type(ns.Migration.HasLegacyBackup) == "function" and ns.Migration:HasLegacyBackup()) then
+		return
+	end
+	RegisterLegacyBackupNagPopup()
+	if type(StaticPopup_Show) ~= "function" then
+		return
+	end
+	legacyBackupNagShown = true
+	local summary = ns.Migration:GetLegacyBackupSummary()
+	StaticPopup_Show(POPUP_LEGACY_BACKUP_NAG, summary.tradeCount, summary.mailCount)
 end
 
 local function RegisterDeleteAllPopup()
@@ -946,6 +992,9 @@ local TAB_MAIL_ICON = type(CreateAtlasMarkup) == "function"
 local TAB_TRADE_ICON = type(CreateAtlasMarkup) == "function"
 	and CreateAtlasMarkup("uitools-icon-refresh", 14, 14, 0, 0)
 	or "|A:uitools-icon-refresh:14:14:0:0|a"
+local TAB_CLEAR_BACKUP_ICON = type(CreateAtlasMarkup) == "function"
+	and CreateAtlasMarkup("common-icon-delete", 14, 14, 0, 0, 255, 140, 120)
+	or "|A:common-icon-delete:14:14:0:0:255:140:120|a"
 
 local function UpdateTabs()
 	if not mainFrame or not mainFrame.Tabs then
@@ -961,6 +1010,22 @@ local function UpdateTabs()
 	end
 	if type(PanelTemplates_SetTab) == "function" then
 		PanelTemplates_SetTab(mainFrame, currentTab == "mail" and 1 or 2)
+	end
+
+	if mainFrame.ClearBackupTab then
+		local hasBackup = ns.Migration and type(ns.Migration.HasLegacyBackup) == "function" and ns.Migration:HasLegacyBackup()
+		if hasBackup then
+			mainFrame.ClearBackupTab:SetText(string.format("%s |cffff9478%s|r", TAB_CLEAR_BACKUP_ICON, L.OPTIONS_CLEAR_V1_BACKUP_BUTTON))
+			if type(PanelTemplates_DeselectTab) == "function" then
+				PanelTemplates_DeselectTab(mainFrame.ClearBackupTab)
+			end
+			if type(PanelTemplates_TabResize) == "function" then
+				PanelTemplates_TabResize(mainFrame.ClearBackupTab, 0)
+			end
+			mainFrame.ClearBackupTab:Show()
+		else
+			mainFrame.ClearBackupTab:Hide()
+		end
 	end
 end
 
@@ -1409,8 +1474,27 @@ local function CreateMainWindow()
 		LogWindow:SwitchTab("trade")
 	end)
 
+	local clearBackupTab = CreateFrame("Button", "BoostingToolsMainFrameClearBackupTab", f, "PanelTabButtonTemplate")
+	clearBackupTab:SetPoint("LEFT", tab2, "RIGHT", 4, 0)
+	clearBackupTab:SetScript("OnClick", function()
+		if ns.Options and type(ns.Options.RequestClearLegacyBackup) == "function" then
+			ns.Options:RequestClearLegacyBackup()
+		end
+	end)
+	clearBackupTab:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:SetText(L.OPTIONS_CLEAR_V1_BACKUP_BUTTON, 1, 0.82, 0)
+		GameTooltip:AddLine(L.OPTIONS_CLEAR_V1_BACKUP_TOOLTIP, 0.9, 0.9, 0.9, true)
+		GameTooltip:Show()
+	end)
+	clearBackupTab:SetScript("OnLeave", function()
+		GameTooltip:Hide()
+	end)
+	clearBackupTab:Hide()
+
 	f.Tab1 = tab1
 	f.Tab2 = tab2
+	f.ClearBackupTab = clearBackupTab
 	f.Tabs = { tab1, tab2 }
 	if type(PanelTemplates_SetNumTabs) == "function" then
 		PanelTemplates_SetNumTabs(f, 2)
@@ -1529,6 +1613,10 @@ local function CreateMainWindow()
 			self:SetPropagateKeyboardInput(true)
 			return
 		end
+		if key == "ESCAPE" and type(StaticPopup_Visible) == "function" and StaticPopup_Visible(POPUP_LEGACY_BACKUP_NAG) then
+			self:SetPropagateKeyboardInput(true)
+			return
+		end
 		if key == "UP" or key == "DOWN" or (key == "ESCAPE" and (ns.FilterPopover:IsShown() or ns.DetailPopout:IsShown())) then
 			self:SetPropagateKeyboardInput(false)
 			if key == "UP" then
@@ -1558,6 +1646,7 @@ local function CreateMainWindow()
 		EnsureKeyboardNavState(self)
 		LogWindow:RelayoutTable()
 		LogWindow:Refresh()
+		MaybeShowLegacyBackupNag()
 	end)
 	f:SetScript("OnHide", function()
 		selectedId = nil
@@ -1580,6 +1669,9 @@ function LogWindow:Initialize()
 		if mainFrame and mainFrame:IsShown() then
 			LogWindow:Refresh()
 		end
+	end)
+	ns.Events:Register("LEGACY_BACKUP_CLEARED", function()
+		UpdateTabs()
 	end)
 end
 

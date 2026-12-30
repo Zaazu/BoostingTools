@@ -27,6 +27,9 @@ local L = {
 	POPUP_CLEAR_V1_BACKUP_TEXT = "Permanently delete the legacy BoostingTools v1 backup (BToolsDB: %d trades, %d mails)?\n\nYour migrated logs and any new data in BoostingTools will not be affected.",
 	POPUP_CONFIRM_DELETE = "Delete",
 	POPUP_CANCEL = "Cancel",
+	POPUP_LEGACY_BACKUP_NAG_TEXT = "|cffffd200Welcome to BoostingTools v2!|r\n\nBoostingTools has been rewritten from the ground up for performance and usability.\n\nYour old v1 data is still saved as a backup (BToolsDB: %d trades, %d mails).\n\n|cffff5555It is recommended to review your migrated logs and delete the legacy backup for performance reasons.|r",
+	POPUP_CLEAR_V1_NOW = "Clear v1 Backup",
+	POPUP_REMIND_LATER = "Remind Me Later",
 
 	V1_BACKUP_CLEARED = "Legacy v1 backup (BToolsDB) cleared. Reload UI or log out to commit the change to disk.",
 	V1_BACKUP_NONE = "No legacy v1 backup (BToolsDB) is present.",

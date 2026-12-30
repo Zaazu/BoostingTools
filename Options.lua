@@ -30,7 +30,8 @@ local function RegisterClearBackupPopup()
 	}
 end
 
-local function RequestClearLegacyBackup()
+function Options:RequestClearLegacyBackup()
+	RegisterClearBackupPopup()
 	if not ns.Migration:HasLegacyBackup() then
 		ns.Print(L.V1_BACKUP_NONE)
 		return
@@ -127,7 +128,9 @@ function Options:Initialize()
 		local clearBackupInitializer = CreateSettingsButtonInitializer(
 			L.OPTIONS_CLEAR_V1_BACKUP_LABEL,
 			L.OPTIONS_CLEAR_V1_BACKUP_BUTTON,
-			RequestClearLegacyBackup,
+			function()
+				Options:RequestClearLegacyBackup()
+			end,
 			L.OPTIONS_CLEAR_V1_BACKUP_TOOLTIP,
 			true
 		)
