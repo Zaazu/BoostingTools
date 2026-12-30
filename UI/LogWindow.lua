@@ -59,19 +59,19 @@ local TIMEFRAME_SECONDS = {
 local MAIL_COLUMNS = {
 	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
 	{ key = "direction", labelKey = "UI_COL_TYPE", width = 76, align = "LEFT" },
-	{ key = "sender", labelKey = "UI_COL_SENDER", width = 155, align = "LEFT" },
-	{ key = "receiver", labelKey = "UI_COL_RECEIVER", width = 155, align = "LEFT" },
-	{ key = "subject", labelKey = "UI_COL_SUBJECT", flex = 1.0, minWidth = 110, align = "LEFT" },
-	{ key = "body", labelKey = "UI_COL_BODY", flex = 1.0, minWidth = 110, align = "LEFT" },
+	{ key = "sender", labelKey = "UI_COL_SENDER", flex = 0.9, minWidth = 115, align = "LEFT" },
+	{ key = "receiver", labelKey = "UI_COL_RECEIVER", flex = 0.9, minWidth = 115, align = "LEFT" },
+	{ key = "subject", labelKey = "UI_COL_SUBJECT", flex = 1.0, minWidth = 100, align = "LEFT" },
+	{ key = "body", labelKey = "UI_COL_BODY", flex = 1.0, minWidth = 100, align = "LEFT" },
 	{ key = "attachments", labelKey = "UI_COL_ATTACHMENTS", width = 148, align = "RIGHT" },
 }
 
 local TRADE_COLUMNS = {
 	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
 	{ key = "status", labelKey = "UI_COL_STATUS", width = 76, align = "LEFT" },
-	{ key = "player", labelKey = "UI_COL_YOU", flex = 0.9, minWidth = 135, align = "LEFT" },
-	{ key = "target", labelKey = "UI_COL_TARGET", flex = 0.9, minWidth = 135, align = "LEFT" },
-	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 115, align = "LEFT" },
+	{ key = "player", labelKey = "UI_COL_YOU", flex = 0.95, minWidth = 105, align = "LEFT" },
+	{ key = "target", labelKey = "UI_COL_TARGET", flex = 0.95, minWidth = 105, align = "LEFT" },
+	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 95, align = "LEFT" },
 	{ key = "give", labelKey = "UI_COL_YOUR_OFFER", width = 148, align = "RIGHT" },
 	{ key = "recv", labelKey = "UI_COL_TARGET_OFFER", width = 148, align = "RIGHT" },
 }
@@ -84,8 +84,10 @@ end
 
 local function ComputeColumnLayout(availableWidth)
 	local defs = GetActiveColumnDefs()
+	local targetW = math.max(1, math.floor(availableWidth))
 	local fixedSum = 0
 	local flexWeight = 0
+	local lastFlexIdx = nil
 
 	for i = 1, #defs do
 		local def = defs[i]
@@ -93,12 +95,13 @@ local function ComputeColumnLayout(availableWidth)
 			fixedSum = fixedSum + def.width
 		else
 			flexWeight = flexWeight + (def.flex or 1)
+			lastFlexIdx = i
 		end
 	end
 
-	local remaining = math.max(0, availableWidth - fixedSum)
-	local layout = {}
-	local x = 0
+	local remaining = math.max(0, targetW - fixedSum)
+	local widths = {}
+	local totalW = 0
 
 	for i = 1, #defs do
 		local def = defs[i]
@@ -106,9 +109,52 @@ local function ComputeColumnLayout(availableWidth)
 		if def.width then
 			w = def.width
 		else
-			local share = flexWeight > 0 and (remaining * ((def.flex or 1) / flexWeight)) or 100
+			local share = flexWeight > 0 and (remaining * ((def.flex or 1) / flexWeight)) or 80
 			w = math.max(def.minWidth or 80, math.floor(share))
 		end
+		widths[i] = w
+		totalW = totalW + w
+	end
+
+	-- Guarantee columns never exceed availableWidth (prevents scrollbar overlap at narrow window sizes)
+	if totalW > targetW then
+		local overflow = totalW - targetW
+		local flexTotal = 0
+		for i = 1, #defs do
+			if not defs[i].width then
+				flexTotal = flexTotal + widths[i]
+			end
+		end
+		if flexTotal > 0 then
+			for i = 1, #defs do
+				if not defs[i].width and overflow > 0 then
+					local cut = math.min(widths[i] - 32, math.ceil(overflow * (widths[i] / flexTotal)))
+					if cut > 0 then
+						widths[i] = widths[i] - cut
+						totalW = totalW - cut
+					end
+				end
+			end
+		end
+		if totalW > targetW then
+			local scale = targetW / totalW
+			totalW = 0
+			for i = 1, #defs do
+				widths[i] = math.max(24, math.floor(widths[i] * scale))
+				totalW = totalW + widths[i]
+			end
+		end
+	end
+
+	if totalW < targetW and lastFlexIdx then
+		widths[lastFlexIdx] = widths[lastFlexIdx] + (targetW - totalW)
+	end
+
+	local layout = {}
+	local x = 0
+	for i = 1, #defs do
+		local def = defs[i]
+		local w = widths[i]
 		layout[i] = {
 			key = def.key,
 			labelKey = def.labelKey,
@@ -1173,7 +1219,7 @@ local function CreateMainWindow()
 	local headerBar = CreateFrame("Frame", nil, inset)
 	headerBar:SetHeight(24)
 	headerBar:SetPoint("TOPLEFT", inset, "TOPLEFT", 4, -4)
-	headerBar:SetPoint("TOPRIGHT", inset, "TOPRIGHT", -22, -4)
+	headerBar:SetPoint("TOPRIGHT", inset, "TOPRIGHT", -24, -4)
 
 	local headerBg = headerBar:CreateTexture(nil, "BACKGROUND")
 	headerBg:SetAllPoints()
@@ -1237,11 +1283,11 @@ local function CreateMainWindow()
 	-- Virtualized WowScrollBoxList + MinimalScrollBar
 	local scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
 	scrollBox:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", 0, -1)
-	scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -22, 4)
+	scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -24, 4)
 
 	local scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
-	scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 4, 0)
-	scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 4, 0)
+	scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 5, 0)
+	scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 5, 0)
 
 	local view = CreateScrollBoxListLinearView()
 	view:SetElementExtent(ROW_HEIGHT)
