@@ -658,10 +658,17 @@ local function CreateTableRow(row)
 		end
 
 		if isAttachCol then
+			local bagIcon = cell:CreateTexture(nil, "ARTWORK")
+			bagIcon:SetAtlas("ParagonReputation_Bag", false)
+			bagIcon:SetSize(13, 15)
+			bagIcon:SetPoint("LEFT", cell, "LEFT", 6, 0)
+			bagIcon:Hide()
+			cell.BagIcon = bagIcon
+
 			local bagText = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-			bagText:SetSize(38, 18)
-			bagText:SetPoint("LEFT", cell, "LEFT", 4, 0)
-			bagText:SetJustifyH("CENTER")
+			bagText:SetSize(24, 18)
+			bagText:SetPoint("LEFT", bagIcon, "RIGHT", 2, 0)
+			bagText:SetJustifyH("LEFT")
 			cell.BagText = bagText
 
 			cell:EnableMouse(false)
@@ -736,10 +743,15 @@ local function BindAttachmentCell(cell, items, money, isCOD, sideKey)
 	cell:EnableMouse(cell.hasDetails)
 
 	if count > 0 then
+		cell.BagIcon:SetDesaturated(false)
+		cell.BagIcon:SetAlpha(1.0)
 		cell.BagText:SetText("|cffd7b26dx" .. tostring(count) .. "|r")
 	else
+		cell.BagIcon:SetDesaturated(true)
+		cell.BagIcon:SetAlpha(0.32)
 		cell.BagText:SetText("|cff525660x0|r")
 	end
+	cell.BagIcon:Show()
 	cell.BagText:Show()
 
 	cell.Text:ClearAllPoints()
@@ -750,6 +762,9 @@ local function BindAttachmentCell(cell, items, money, isCOD, sideKey)
 end
 
 local function ResetNormalCell(cell)
+	if cell.BagIcon then
+		cell.BagIcon:Hide()
+	end
 	if cell.BagText then
 		cell.BagText:Hide()
 		cell.sideKey = nil
@@ -925,13 +940,20 @@ local function SetupActionsDropdown(dropdown)
 	end)
 end
 
+local TAB_MAIL_ICON = type(CreateAtlasMarkup) == "function"
+	and CreateAtlasMarkup("ui-hud-minimap-mail-up", 16, 12, 0, 0)
+	or "|A:ui-hud-minimap-mail-up:12:16:0:0|a"
+local TAB_TRADE_ICON = type(CreateAtlasMarkup) == "function"
+	and CreateAtlasMarkup("uitools-icon-refresh", 14, 14, 0, 0)
+	or "|A:uitools-icon-refresh:14:14:0:0|a"
+
 local function UpdateTabs()
 	if not mainFrame or not mainFrame.Tabs then
 		return
 	end
 	local L = ns.L
-	mainFrame.Tab1:SetText(string.format("%s (%d)", L.UI_TAB_MAIL, ns.Store:GetMailCount()))
-	mainFrame.Tab2:SetText(string.format("%s (%d)", L.UI_TAB_TRADE, ns.Store:GetTradeCount()))
+	mainFrame.Tab1:SetText(string.format("%s %s (%d)", TAB_MAIL_ICON, L.UI_TAB_MAIL, ns.Store:GetMailCount()))
+	mainFrame.Tab2:SetText(string.format("%s %s (%d)", TAB_TRADE_ICON, L.UI_TAB_TRADE, ns.Store:GetTradeCount()))
 
 	if type(PanelTemplates_TabResize) == "function" then
 		PanelTemplates_TabResize(mainFrame.Tab1, 0)
