@@ -34,5 +34,6 @@ UI\CopyDialog.lua
 UI\FilterPopover.lua
 UI\DetailPopout.lua
 UI\LogWindow.lua
+UI\TradePanel.lua
 UI\MinimapButton.lua
 Options.lua

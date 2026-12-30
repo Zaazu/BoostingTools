@@ -118,6 +118,7 @@ function Options:Initialize()
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)
 	RegisterBooleanOption(category, "TRADE_ENABLED", "enabled", tradeSettings, L.OPTIONS_TRADE_ENABLED, L.OPTIONS_TRADE_ENABLED_TOOLTIP, "trade.enabled")
+	RegisterBooleanOption(category, "TRADE_SHOW_QUICK_PANEL", "showQuickPanel", tradeSettings, L.OPTIONS_TRADE_QUICK_PANEL, L.OPTIONS_TRADE_QUICK_PANEL_TOOLTIP, "trade.showQuickPanel")
 
 	-- Mail Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_MAIL)

@@ -43,6 +43,7 @@ function DB:Initialize()
 	local tradeSettings = EnsureTable(settings, "trade")
 	local mailSettings = EnsureTable(settings, "mail")
 	local uiSettings = EnsureTable(settings, "ui")
+	local tradePanelSettings = EnsureTable(uiSettings, "tradePanel")
 	local minimapSettings = EnsureTable(settings, "minimap")
 	local trades = EnsureTable(db, "trades")
 	local mails = EnsureTable(db, "mails")
@@ -50,12 +51,30 @@ function DB:Initialize()
 	if type(uiSettings.footerGoldMode) ~= "string" then
 		uiSettings.footerGoldMode = "net"
 	end
+	if type(tradePanelSettings.collapsed) ~= "boolean" then
+		tradePanelSettings.collapsed = false
+	end
+	if type(tradePanelSettings.thisCharOnly) ~= "boolean" then
+		tradePanelSettings.thisCharOnly = false
+	end
+	if type(tradePanelSettings.completedOnly) ~= "boolean" then
+		tradePanelSettings.completedOnly = false
+	end
+	if type(tradePanelSettings.timeframe) ~= "string" then
+		tradePanelSettings.timeframe = "all"
+	end
+	if type(tradePanelSettings.goldMode) ~= "string" then
+		tradePanelSettings.goldMode = "net"
+	end
 	if type(minimapSettings.hide) ~= "boolean" then
 		minimapSettings.hide = false
 	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
 		tradeSettings.enabled = true
+	end
+	if type(tradeSettings.showQuickPanel) ~= "boolean" then
+		tradeSettings.showQuickPanel = true
 	end
 
 	mailSettings.enabled = nil
@@ -104,6 +123,10 @@ end
 
 function DB:GetUISettings()
 	return self:GetRoot().settings.ui
+end
+
+function DB:GetTradePanelSettings()
+	return self:GetRoot().settings.ui.tradePanel
 end
 
 function DB:GetMinimapSettings()

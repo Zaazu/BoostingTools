@@ -1714,6 +1714,16 @@ function LogWindow:Toggle()
 	end
 end
 
+function LogWindow:OpenFiltered(tab, searchText)
+	local targetTab = (tab == "mail" or tab == "trade") and tab or "trade"
+	tabSearch[targetTab] = type(searchText) == "string" and searchText or ""
+	self:Show(targetTab)
+	if mainFrame and mainFrame.SearchBox then
+		mainFrame.SearchBox:SetText(tabSearch[targetTab])
+	end
+	self:Refresh()
+end
+
 function LogWindow:ShowToast(message)
 	if mainFrame and mainFrame:IsShown() and type(message) == "string" and message ~= "" then
 		ShowToast(message, false)
