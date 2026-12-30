@@ -529,24 +529,41 @@ local function CreateTradeCard(parent)
 	divider:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, 0)
 	divider:SetColorTexture(0.32, 0.28, 0.22, 0.7)
 
-	local zoneText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	zoneText:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -6)
-	zoneText:SetWidth(178)
-	zoneText:SetJustifyH("LEFT")
-	zoneText:SetWordWrap(false)
-	exp.ZoneText = zoneText
+	local charLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	charLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -6)
+	charLabel:SetTextColor(0.56, 0.58, 0.63)
+	charLabel:SetText(L.UI_TP_CHAR)
 
 	local charText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	charText:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, -6)
-	charText:SetPoint("LEFT", zoneText, "RIGHT", 6, 0)
+	charText:SetPoint("LEFT", charLabel, "RIGHT", 6, 0)
+	charText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
 	charText:SetJustifyH("RIGHT")
 	charText:SetWordWrap(false)
 	exp.CharText = charText
 
+	local zoneLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	zoneLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -21)
+	zoneLabel:SetTextColor(0.56, 0.58, 0.63)
+	zoneLabel:SetText(L.UI_TP_ZONE)
+
+	local zoneText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	zoneText:SetPoint("LEFT", zoneLabel, "RIGHT", 6, 0)
+	zoneText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
+	zoneText:SetJustifyH("RIGHT")
+	zoneText:SetWordWrap(false)
+	exp.ZoneText = zoneText
+
+	local reasonLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	reasonLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -36)
+	reasonLabel:SetTextColor(0.56, 0.58, 0.63)
+	reasonLabel:SetText(L.UI_COL_REASON .. ":")
+	reasonLabel:Hide()
+	exp.ReasonLabel = reasonLabel
+
 	local reasonText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	reasonText:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -21)
-	reasonText:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, -21)
-	reasonText:SetJustifyH("LEFT")
+	reasonText:SetPoint("LEFT", reasonLabel, "RIGHT", 6, 0)
+	reasonText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
+	reasonText:SetJustifyH("RIGHT")
 	reasonText:SetWordWrap(false)
 	reasonText:SetTextColor(1.0, 0.52, 0.48)
 	reasonText:Hide()
@@ -707,16 +724,18 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 	local exp = card.Expanded
 	exp:Show()
 
-	exp.ZoneText:SetText("|cff7f848f" .. L.UI_TP_ZONE .. "|r " .. ((entry.zone and entry.zone ~= "") and entry.zone or "--"))
-	exp.CharText:SetText("|cff7f848f" .. L.UI_TP_CHAR .. "|r " .. ShortName(entry.player))
+	exp.CharText:SetText(UIFormat.FormatEntity(entry.player, false, false))
+	exp.ZoneText:SetText((entry.zone and entry.zone ~= "") and entry.zone or "--")
 
-	local y = 22
+	local y = 37
 	local reasonText = isVoid and UIFormat.GetTradeReasonText(entry.reason) or nil
 	if reasonText then
-		exp.ReasonText:SetText(L.UI_COL_REASON .. ": " .. reasonText)
+		exp.ReasonLabel:Show()
+		exp.ReasonText:SetText(reasonText)
 		exp.ReasonText:Show()
 		y = y + 15
 	else
+		exp.ReasonLabel:Hide()
 		exp.ReasonText:Hide()
 	end
 
