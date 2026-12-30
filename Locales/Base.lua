@@ -58,9 +58,14 @@ local L = {
 	COMPARTMENT_LEFT_CLICK = "Left-click: Toggle Mail & Trade Log",
 	COMPARTMENT_RIGHT_CLICK = "Right-click: Open Settings",
 	COMPARTMENT_COUNTS = "%d mail(s), %d trade(s) logged",
+	MINIMAP_RIGHT_CLICK = "Right-click: Quick Menu",
 	MINIMAP_DRAG_HINT = "Drag: Move minimap button",
 	MINIMAP_SHOWN_MSG = "Minimap button shown.",
 	MINIMAP_HIDDEN_MSG = "Minimap button hidden. Type /btools minimap to show it again.",
+	MINIMAP_MENU_OVERLAY = "Character Overlay",
+	MINIMAP_MENU_SHOW_OVERLAY = "Show Overlay",
+	MINIMAP_MENU_LOCK_OVERLAY = "Lock Overlay",
+	MINIMAP_MENU_RESET_OVERLAY = "Reset Position & Size",
 
 	-- Main Log Window & Tabs
 	UI_TAB_MAIL = "Mail Log",
