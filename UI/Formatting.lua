@@ -196,6 +196,60 @@ function UIFormat.GetTradeReasonText(reason)
 	return tostring(reason)
 end
 
+-- Verified Retail 12.1.7 Blizzard atlases for unified Type / Status badges
+local BADGE_ICONS = {
+	sent = {
+		atlas = "poi-traveldirections-arrow",
+		width = 10,
+		height = 12,
+		rotation = -math.pi / 4, -- up-right
+		desaturated = true,
+		r = 0.953, g = 0.776, b = 0.412, -- matches |cfff3c669
+	},
+	received = {
+		atlas = "poi-traveldirections-arrow",
+		width = 10,
+		height = 12,
+		rotation = 3 * math.pi / 4, -- down-left
+		desaturated = true,
+		r = 0.420, g = 0.831, b = 0.902, -- matches |cff6bd4e6
+	},
+	completed = {
+		atlas = "common-icon-checkmark",
+		width = 14,
+		height = 14,
+		rotation = 0,
+		desaturated = false,
+		r = 1.00, g = 1.00, b = 1.00,
+	},
+	void = {
+		atlas = "common-icon-redx",
+		width = 14,
+		height = 14,
+		rotation = 0,
+		desaturated = false,
+		r = 1.00, g = 1.00, b = 1.00,
+	},
+}
+
+function UIFormat.ApplyBadgeIcon(texture, kind)
+	if not texture then
+		return false
+	end
+	local spec = BADGE_ICONS[kind]
+	if not spec then
+		texture:Hide()
+		return false
+	end
+	texture:SetAtlas(spec.atlas, false)
+	texture:SetSize(spec.width, spec.height)
+	texture:SetRotation(spec.rotation or 0)
+	texture:SetDesaturated(spec.desaturated == true)
+	texture:SetVertexColor(spec.r, spec.g, spec.b, 1)
+	texture:Show()
+	return true
+end
+
 function UIFormat.FormatTradeStatusBadge(status)
 	local L = ns.L
 	if status == "completed" then

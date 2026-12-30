@@ -69,18 +69,57 @@ local function CreateSegmentedControl(parent, width, height)
 		pill:SetBackdropBorderColor(border[1], border[2], border[3], border[4] or 1)
 	end
 
+	local function LayoutSegmentContent(btn, opt)
+		btn.Text:ClearAllPoints()
+		if opt.badgeKind and ns.UIFormat and ns.UIFormat.ApplyBadgeIcon(btn.Icon, opt.badgeKind) then
+			local iconW = btn.Icon:GetWidth()
+			local textW = math.ceil(btn.Text:GetStringWidth())
+			local gap = 4
+			local totalW = iconW + gap + textW
+			local iconOffsetX = -(totalW * 0.5) + (iconW * 0.5)
+			btn.Icon:ClearAllPoints()
+			btn.Icon:SetPoint("CENTER", btn, "CENTER", iconOffsetX, 0)
+			btn.Text:SetPoint("LEFT", btn.Icon, "RIGHT", gap, 0)
+		else
+			btn.Icon:Hide()
+			btn.Text:SetPoint("CENTER", btn, "CENTER", 0, 0)
+		end
+	end
+
 	local function UpdateButtonColors()
 		for i = 1, #track.options do
 			local btn = track.Buttons[i]
 			local opt = track.options[i]
 			local isSelected = opt.value == track.selectedValue
+			local isTintedArrow = (opt.badgeKind == "sent" or opt.badgeKind == "received")
 			if isSelected then
 				local tc = opt.textColor or COLOR_GOLD_TEXT
 				btn.Text:SetTextColor(tc[1], tc[2], tc[3])
+				if btn.Icon and btn.Icon:IsShown() then
+					if isTintedArrow then
+						btn.Icon:SetVertexColor(tc[1], tc[2], tc[3], 1.0)
+					else
+						btn.Icon:SetAlpha(1.0)
+					end
+				end
 			elseif btn.isHovered then
 				btn.Text:SetTextColor(0.95, 0.91, 0.80)
+				if btn.Icon and btn.Icon:IsShown() then
+					if isTintedArrow then
+						btn.Icon:SetVertexColor(0.95, 0.91, 0.80, 1.0)
+					else
+						btn.Icon:SetAlpha(0.92)
+					end
+				end
 			else
 				btn.Text:SetTextColor(0.65, 0.63, 0.59)
+				if btn.Icon and btn.Icon:IsShown() then
+					if isTintedArrow then
+						btn.Icon:SetVertexColor(0.65, 0.63, 0.59, 1.0)
+					else
+						btn.Icon:SetAlpha(0.72)
+					end
+				end
 			end
 		end
 	end
@@ -162,6 +201,11 @@ local function CreateSegmentedControl(parent, width, height)
 				btn = CreateFrame("Button", nil, track)
 				btn:SetFrameLevel(track:GetFrameLevel() + 2)
 
+				local icon = btn:CreateTexture(nil, "ARTWORK")
+				icon:SetSize(11, 11)
+				icon:Hide()
+				btn.Icon = icon
+
 				local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 				text:SetPoint("CENTER", btn, "CENTER", 0, 0)
 				text:SetWordWrap(false)
@@ -182,6 +226,7 @@ local function CreateSegmentedControl(parent, width, height)
 			btn:SetPoint("LEFT", track, "LEFT", 2 + (i - 1) * segW, 0)
 			btn:SetSize(segW, height - 4)
 			btn.Text:SetText(opt.label)
+			LayoutSegmentContent(btn, opt)
 			btn:SetScript("OnClick", function()
 				if track.selectedValue == opt.value then
 					return
@@ -200,6 +245,15 @@ local function CreateSegmentedControl(parent, width, height)
 		end
 
 		self:SetValue(selectedValue, false)
+	end
+
+	function track:RelayoutContent()
+		for i = 1, #self.options do
+			if self.Buttons[i] then
+				LayoutSegmentContent(self.Buttons[i], self.options[i])
+			end
+		end
+		UpdateButtonColors()
 	end
 
 	return track
@@ -373,6 +427,9 @@ function FilterPopover:Create(mainFrame, parentToolbar, controller)
 	-- Close automatically on outside click without stealing clicks via a blocker frame
 	pop:SetScript("OnShow", function(self)
 		self:RegisterEvent("GLOBAL_MOUSE_DOWN")
+		if self.ModeControl and self.ModeControl.RelayoutContent then
+			self.ModeControl:RelayoutContent()
+		end
 	end)
 	pop:SetScript("OnHide", function(self)
 		self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
@@ -461,6 +518,7 @@ function FilterPopover:Refresh(animateSegments)
 			{
 				value = "sent",
 				label = L.UI_TYPE_SENT,
+				badgeKind = "sent",
 				bg = { 0.25, 0.18, 0.08, 0.95 },
 				border = { 0.72, 0.53, 0.22, 1.0 },
 				textColor = { 0.95, 0.78, 0.41 },
@@ -468,6 +526,7 @@ function FilterPopover:Refresh(animateSegments)
 			{
 				value = "received",
 				label = L.UI_TYPE_RECV,
+				badgeKind = "received",
 				bg = { 0.08, 0.20, 0.24, 0.95 },
 				border = { 0.24, 0.54, 0.62, 1.0 },
 				textColor = { 0.42, 0.83, 0.90 },
@@ -480,6 +539,7 @@ function FilterPopover:Refresh(animateSegments)
 			{
 				value = "completed",
 				label = L.UI_STATUS_DONE,
+				badgeKind = "completed",
 				bg = { 0.08, 0.22, 0.13, 0.95 },
 				border = { 0.22, 0.56, 0.34, 1.0 },
 				textColor = { 0.36, 0.88, 0.52 },
@@ -487,6 +547,7 @@ function FilterPopover:Refresh(animateSegments)
 			{
 				value = "void",
 				label = L.UI_STATUS_VOID,
+				badgeKind = "void",
 				bg = { 0.24, 0.09, 0.09, 0.95 },
 				border = { 0.62, 0.24, 0.22, 1.0 },
 				textColor = { 1.00, 0.49, 0.46 },

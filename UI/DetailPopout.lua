@@ -389,14 +389,23 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	headerBar:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -28)
 	headerBar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -28)
 
+	local statusIcon = headerBar:CreateTexture(nil, "ARTWORK")
+	statusIcon:SetPoint("LEFT", headerBar, "LEFT", 2, 0)
+	statusIcon:SetSize(12, 12)
+	statusIcon:Hide()
+	f.StatusIcon = statusIcon
+
 	local statusBadge = headerBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	statusBadge:SetPoint("LEFT", headerBar, "LEFT", 2, 0)
+	statusBadge:SetPoint("LEFT", statusIcon, "RIGHT", 5, 0)
 	f.StatusBadge = statusBadge
 
 	local nextBtn = CreateFrame("Button", nil, headerBar, "UIPanelButtonTemplate")
 	nextBtn:SetSize(26, 22)
 	nextBtn:SetPoint("RIGHT", headerBar, "RIGHT", 0, 0)
-	nextBtn:SetText(">")
+	local nextIcon = nextBtn:CreateTexture(nil, "OVERLAY")
+	nextIcon:SetPoint("CENTER", nextBtn, "CENTER", 1, 0)
+	nextIcon:SetAtlas("common-dropdown-icon-next", true)
+	nextBtn.Icon = nextIcon
 	nextBtn:SetScript("OnClick", function()
 		if callbacks.onStep then
 			callbacks.onStep(1)
@@ -413,7 +422,10 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	local prevBtn = CreateFrame("Button", nil, headerBar, "UIPanelButtonTemplate")
 	prevBtn:SetSize(26, 22)
 	prevBtn:SetPoint("RIGHT", nextBtn, "LEFT", -4, 0)
-	prevBtn:SetText("<")
+	local prevIcon = prevBtn:CreateTexture(nil, "OVERLAY")
+	prevIcon:SetPoint("CENTER", prevBtn, "CENTER", -1, 0)
+	prevIcon:SetAtlas("common-dropdown-icon-back", true)
+	prevBtn.Icon = prevIcon
 	prevBtn:SetScript("OnClick", function()
 		if callbacks.onStep then
 			callbacks.onStep(-1)
@@ -509,8 +521,12 @@ function DetailPopout:ShowEntry(tab, entry, index, totalCount)
 	currentTab = tab
 	currentEntry = entry
 
-	popoutFrame.PrevBtn:SetEnabled(index > 1)
-	popoutFrame.NextBtn:SetEnabled(index < totalCount)
+	local canPrev = index > 1
+	local canNext = index < totalCount
+	popoutFrame.PrevBtn:SetEnabled(canPrev)
+	popoutFrame.PrevBtn.Icon:SetAtlas(canPrev and "common-dropdown-icon-back" or "common-dropdown-icon-back-disabled", true)
+	popoutFrame.NextBtn:SetEnabled(canNext)
+	popoutFrame.NextBtn.Icon:SetAtlas(canNext and "common-dropdown-icon-next" or "common-dropdown-icon-next-disabled", true)
 
 	self:UpdateDockMode()
 	popoutFrame:Show()
@@ -520,6 +536,7 @@ function DetailPopout:ShowEntry(tab, entry, index, totalCount)
 		if popoutFrame.TitleContainer and popoutFrame.TitleContainer.TitleText then
 			popoutFrame.TitleContainer.TitleText:SetText(title)
 		end
+		UIFormat.ApplyBadgeIcon(popoutFrame.StatusIcon, entry.direction == "sent" and "sent" or "received")
 		popoutFrame.StatusBadge:SetText(UIFormat.FormatMailDirectionBadge(entry.direction))
 
 		local mv = popoutFrame.MailView
@@ -557,6 +574,7 @@ function DetailPopout:ShowEntry(tab, entry, index, totalCount)
 		if popoutFrame.TitleContainer and popoutFrame.TitleContainer.TitleText then
 			popoutFrame.TitleContainer.TitleText:SetText(L.UI_POPOUT_TRADE_DETAILS)
 		end
+		UIFormat.ApplyBadgeIcon(popoutFrame.StatusIcon, entry.status == "completed" and "completed" or "void")
 		local badgeText = UIFormat.FormatTradeStatusBadge(entry.status)
 		local reasonText = UIFormat.GetTradeReasonText(entry.reason)
 		if entry.status ~= "completed" and reasonText then

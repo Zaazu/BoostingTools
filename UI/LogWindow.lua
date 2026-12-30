@@ -58,7 +58,7 @@ local TIMEFRAME_SECONDS = {
 
 local MAIL_COLUMNS = {
 	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
-	{ key = "direction", labelKey = "UI_COL_TYPE", width = 66, align = "LEFT" },
+	{ key = "direction", labelKey = "UI_COL_TYPE", width = 76, align = "LEFT" },
 	{ key = "sender", labelKey = "UI_COL_SENDER", width = 155, align = "LEFT" },
 	{ key = "receiver", labelKey = "UI_COL_RECEIVER", width = 155, align = "LEFT" },
 	{ key = "subject", labelKey = "UI_COL_SUBJECT", flex = 1.0, minWidth = 110, align = "LEFT" },
@@ -68,7 +68,7 @@ local MAIL_COLUMNS = {
 
 local TRADE_COLUMNS = {
 	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
-	{ key = "status", labelKey = "UI_COL_STATUS", width = 66, align = "LEFT" },
+	{ key = "status", labelKey = "UI_COL_STATUS", width = 76, align = "LEFT" },
 	{ key = "player", labelKey = "UI_COL_YOU", flex = 0.9, minWidth = 135, align = "LEFT" },
 	{ key = "target", labelKey = "UI_COL_TARGET", flex = 0.9, minWidth = 135, align = "LEFT" },
 	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 115, align = "LEFT" },
@@ -384,6 +384,26 @@ local function CopyEntryProof(tab, entry)
 	ns.CopyDialog:Show(ns.L.UI_COPY_PROOF_TITLE, ns.L.UI_COPY_HINT, proof)
 end
 
+--- Attaches a verified native Blizzard atlas icon to a Blizzard_Menu button via Compositor.
+local function AddMenuIconButton(rootDescription, atlas, text, callback, opts)
+	local btn = rootDescription:CreateButton(text, callback)
+	btn:AddInitializer(function(button)
+		local size = (opts and opts.size) or 14
+		local icon = button:AttachTexture()
+		icon:SetAtlas(atlas, false)
+		icon:SetSize(size, size)
+		icon:SetPoint("LEFT", button, "LEFT", 0, 0)
+		if opts and opts.r then
+			icon:SetVertexColor(opts.r, opts.g, opts.b, opts.a or 1)
+		end
+		if button.fontString then
+			button.fontString:ClearAllPoints()
+			button.fontString:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+		end
+	end)
+	return btn
+end
+
 local function OpenRowContextMenu(owner, entry)
 	if not (MenuUtil and type(MenuUtil.CreateContextMenu) == "function") then
 		return
@@ -395,25 +415,25 @@ local function OpenRowContextMenu(owner, entry)
 	local shortName = counterparty:match("^([^%-]+)") or counterparty
 
 	MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-		rootDescription:CreateButton(L.UI_CTX_INSPECT, function()
+		AddMenuIconButton(rootDescription, "common-search-magnifyingglass", L.UI_CTX_INSPECT, function()
 			LogWindow:SelectEntry(entry.id, true)
-		end)
+		end, { r = 0.95, g = 0.84, b = 0.52 })
 
 		if shortName ~= "" then
-			rootDescription:CreateButton(string.format(L.UI_CTX_FILTER_PLAYER, shortName), function()
+			AddMenuIconButton(rootDescription, "groupfinder-icon-friend", string.format(L.UI_CTX_FILTER_PLAYER, shortName), function()
 				FilterByEntryCounterparty(tab, entry)
 			end)
 		end
 
-		rootDescription:CreateButton(L.UI_CTX_COPY_PROOF, function()
+		AddMenuIconButton(rootDescription, "friends-icon-battlenet-copy", L.UI_CTX_COPY_PROOF, function()
 			CopyEntryProof(tab, entry)
 		end)
 
 		rootDescription:CreateDivider()
 
-		rootDescription:CreateButton("|cffff7c75" .. L.UI_CTX_DELETE .. "|r", function()
+		AddMenuIconButton(rootDescription, "common-icon-delete", "|cffff7c75" .. L.UI_CTX_DELETE .. "|r", function()
 			DeleteEntryWithUndo(tab, entry)
-		end)
+		end, { r = 1.0, g = 0.48, b = 0.45 })
 	end)
 end
 
@@ -579,6 +599,16 @@ local function CreateTableRow(row)
 			fs:SetPoint("LEFT", cell, "LEFT", 6, 0)
 			fs:SetPoint("RIGHT", clock, "LEFT", -4, 0)
 			fs:SetJustifyH("LEFT")
+		elseif i == 2 then
+			local badgeIcon = cell:CreateTexture(nil, "ARTWORK")
+			badgeIcon:SetPoint("LEFT", cell, "LEFT", 6, 0)
+			badgeIcon:SetSize(12, 12)
+			badgeIcon:Hide()
+			cell.BadgeIcon = badgeIcon
+			fs:ClearAllPoints()
+			fs:SetPoint("LEFT", badgeIcon, "RIGHT", 5, 0)
+			fs:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+			fs:SetJustifyH("LEFT")
 		end
 
 		if isAttachCol then
@@ -715,6 +745,7 @@ local function InitializeTableRow(row, elementData)
 
 	if tab == "mail" then
 		local isSys = ns.Store.IsSystemMail(entry)
+		UIFormat.ApplyBadgeIcon(row.Cells[2].BadgeIcon, entry.direction == "sent" and "sent" or "received")
 		row.Cells[2].Text:SetText(UIFormat.FormatMailDirectionBadge(entry.direction))
 		row.Cells[3].Text:SetText(UIFormat.FormatEntity(entry.sender, isSys, false))
 		row.Cells[4].Text:SetText(UIFormat.FormatEntity(entry.receiver, false, false))
@@ -730,6 +761,7 @@ local function InitializeTableRow(row, elementData)
 		local goldAmount = isCOD and entry.codAmount or (entry.money or 0)
 		BindAttachmentCell(row.Cells[7], entry.items or {}, goldAmount, isCOD, "mail")
 	else
+		UIFormat.ApplyBadgeIcon(row.Cells[2].BadgeIcon, entry.status == "completed" and "completed" or "void")
 		row.Cells[2].Text:SetText(UIFormat.FormatTradeStatusBadge(entry.status))
 		row.Cells[3].Text:SetText(UIFormat.FormatEntity(entry.player, false, false))
 		row.Cells[4].Text:SetText(UIFormat.FormatEntity(entry.target, false, entry.targetRestricted))
@@ -761,17 +793,37 @@ local function UpdateHeaders()
 
 			local label = L[col.labelKey] or col.key
 			local isSorted = sortCfg.col == col.key
+			local isRight = col.align == "RIGHT"
+			btn.Text:SetText(label)
+			btn.Text:SetJustifyH(col.align or "LEFT")
+			btn.Text:ClearAllPoints()
 			if isSorted then
-				local arrow = sortCfg.dir == "asc" and " ^" or " v"
-				btn.Text:SetText(label .. arrow)
 				btn.Text:SetTextColor(1, 0.82, 0)
 				btn.ActiveBar:Show()
+				btn.SortArrow:ClearAllPoints()
+				if sortCfg.dir == "asc" then
+					btn.SortArrow:SetTexCoord(0, 1, 1, 0)
+				else
+					btn.SortArrow:SetTexCoord(0, 1, 0, 1)
+				end
+				if isRight then
+					btn.SortArrow:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
+					btn.Text:SetPoint("LEFT", btn, "LEFT", 6, 0)
+					btn.Text:SetPoint("RIGHT", btn.SortArrow, "LEFT", -4, 0)
+				else
+					btn.Text:SetPoint("LEFT", btn, "LEFT", 6, 0)
+					btn.Text:SetPoint("RIGHT", btn, "RIGHT", -18, 0)
+					local textW = math.min(math.ceil(btn.Text:GetStringWidth()), math.max(0, col.width - 24))
+					btn.SortArrow:SetPoint("LEFT", btn, "LEFT", 6 + textW + 4, 0)
+				end
+				btn.SortArrow:Show()
 			else
-				btn.Text:SetText(label)
+				btn.Text:SetPoint("LEFT", btn, "LEFT", 6, 0)
+				btn.Text:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
 				btn.Text:SetTextColor(0.78, 0.75, 0.68)
 				btn.ActiveBar:Hide()
+				btn.SortArrow:Hide()
 			end
-			btn.Text:SetJustifyH(col.align or "LEFT")
 		else
 			btn:Hide()
 		end
@@ -784,7 +836,7 @@ local function SetupActionsDropdown(dropdown)
 
 	dropdown:SetupMenu(function(_, rootDescription)
 		local count = #filteredEntries
-		rootDescription:CreateButton(string.format(L.UI_ACTION_EXPORT_CSV, count), function()
+		AddMenuIconButton(rootDescription, "common-icons-blueprints", string.format(L.UI_ACTION_EXPORT_CSV, count), function()
 			if count == 0 then
 				ShowToast(L.UI_NO_VISIBLE_EXPORT, false)
 				return
@@ -794,7 +846,7 @@ local function SetupActionsDropdown(dropdown)
 			ns.CopyDialog:Show(title, L.UI_COPY_HINT, csv)
 		end)
 
-		rootDescription:CreateButton(string.format(L.UI_ACTION_EXPORT_JSON, count), function()
+		AddMenuIconButton(rootDescription, "common-icons-blueprints", string.format(L.UI_ACTION_EXPORT_JSON, count), function()
 			if count == 0 then
 				ShowToast(L.UI_NO_VISIBLE_EXPORT, false)
 				return
@@ -808,11 +860,11 @@ local function SetupActionsDropdown(dropdown)
 			ns.CopyDialog:Show(title, L.UI_COPY_HINT, json)
 		end)
 
-		rootDescription:CreateButton(L.UI_ACTION_RESET_WINDOW, function()
+		AddMenuIconButton(rootDescription, "UI-RefreshButton", L.UI_ACTION_RESET_WINDOW, function()
 			ResetWindowGeometry()
-		end)
+		end, { r = 0.92, g = 0.85, b = 0.65 })
 
-		rootDescription:CreateButton(L.UI_ACTION_OPEN_SETTINGS, function()
+		AddMenuIconButton(rootDescription, "questlog-icon-setting", L.UI_ACTION_OPEN_SETTINGS, function()
 			if ns.Options and ns.Options.Open then
 				ns.Options:Open()
 			end
@@ -821,9 +873,9 @@ local function SetupActionsDropdown(dropdown)
 		rootDescription:CreateDivider()
 
 		local delLabel = currentTab == "mail" and L.UI_ACTION_DELETE_ALL_MAIL or L.UI_ACTION_DELETE_ALL_TRADES
-		rootDescription:CreateButton("|cffff7c75" .. delLabel .. "|r", function()
+		AddMenuIconButton(rootDescription, "common-icon-delete", "|cffff7c75" .. delLabel .. "|r", function()
 			RequestDeleteAll()
-		end)
+		end, { r = 1.0, g = 0.48, b = 0.45 })
 	end)
 end
 
@@ -1146,6 +1198,12 @@ local function CreateMainWindow()
 		text:SetPoint("RIGHT", hBtn, "RIGHT", -6, 0)
 		text:SetWordWrap(false)
 		hBtn.Text = text
+
+		local sortArrow = hBtn:CreateTexture(nil, "OVERLAY")
+		sortArrow:SetAtlas("auctionhouse-ui-sortarrow", false)
+		sortArrow:SetSize(9, 9)
+		sortArrow:Hide()
+		hBtn.SortArrow = sortArrow
 
 		local activeBar = hBtn:CreateTexture(nil, "OVERLAY")
 		activeBar:SetHeight(2)
