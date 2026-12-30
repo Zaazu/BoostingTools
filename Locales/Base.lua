@@ -22,9 +22,9 @@ local L = {
 	OPTIONS_SECTION_DATA = "Data & Migration",
 	OPTIONS_CLEAR_V1_BACKUP_LABEL = "Legacy v1 Backup",
 	OPTIONS_CLEAR_V1_BACKUP_BUTTON = "Clear v1 Backup",
-	OPTIONS_CLEAR_V1_BACKUP_TOOLTIP = "Permanently deletes the legacy BToolsDB v1 backup. Your migrated v2 logs in BoostingToolsDB will not be affected.",
+	OPTIONS_CLEAR_V1_BACKUP_TOOLTIP = "Permanently deletes the legacy BoostingTools v1 backup. Your migrated logs and any new data in BoostingTools will not be affected.",
 
-	POPUP_CLEAR_V1_BACKUP_TEXT = "Permanently delete the legacy BoostingTools v1 backup (BToolsDB: %d trades, %d mails)?\n\nYour migrated v2 logs in BoostingToolsDB will remain intact.",
+	POPUP_CLEAR_V1_BACKUP_TEXT = "Permanently delete the legacy BoostingTools v1 backup (BToolsDB: %d trades, %d mails)?\n\nYour migrated logs and any new data in BoostingTools will not be affected.",
 	POPUP_CONFIRM_DELETE = "Delete",
 	POPUP_CANCEL = "Cancel",
 
@@ -159,7 +159,7 @@ local L = {
 	UI_ENTRY_RESTORED = "Entry restored.",
 	UI_UNDO = "Undo",
 	UI_FILTERED_BY = "Filtered by %s",
-	UI_DELETE_ALL_CONFIRM_TEXT = "Permanently delete all %d recorded entries in %s?\n\nConsider exporting to CSV first.",
+	UI_DELETE_ALL_CONFIRM_TEXT = "Permanently delete all %d recorded entries in %s?",
 	UI_CLEARED_MAILS = "Cleared all Mail Log entries.",
 	UI_CLEARED_TRADES = "Cleared all Trade Log entries.",
 	UI_MAIL_ALREADY_EMPTY = "The Mail Log is already empty.",
