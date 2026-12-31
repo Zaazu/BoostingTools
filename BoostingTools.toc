@@ -38,3 +38,7 @@ UI\TradePanel.lua
 UI\CharInfoOverlay.lua
 UI\MinimapButton.lua
 Options.lua
+
+#@debug@
+Dev\TestSuite.lua
+#@end-debug@

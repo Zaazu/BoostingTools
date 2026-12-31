@@ -6,6 +6,7 @@ ignore:
   - .gitignore
   - README.md
   - assets
+  - Dev
 
 externals:
   Libs/LibStub: https://repos.wowace.com/wow/libstub/trunk

@@ -30,6 +30,7 @@ local tradeHookInstalled = false
 local activeTargetName = ""
 local activeTargetRestricted = false
 local expandedTradeId = nil
+local previewMode = false
 local lastFilteredTrades = {}
 local lastAccounting = nil
 
@@ -813,7 +814,16 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 end
 
 local function DockFrameToTrade(frame, width, offsetX)
-	if not frame or not TradeFrame then
+	if not frame then
+		return
+	end
+	if previewMode and not (TradeFrame and TradeFrame:IsShown()) then
+		frame:SetSize(width, 446)
+		frame:ClearAllPoints()
+		frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+		return
+	end
+	if not TradeFrame then
 		return
 	end
 	frame:SetWidth(width)
@@ -1246,7 +1256,10 @@ local function IsPanelActive()
 end
 
 function TradePanel:Refresh(animateSegments)
-	if not panelFrame or not TradeFrame or not TradeFrame:IsShown() then
+	if not panelFrame then
+		return
+	end
+	if not previewMode and not (TradeFrame and TradeFrame:IsShown()) then
 		return
 	end
 
@@ -1404,6 +1417,7 @@ function TradePanel:Refresh(animateSegments)
 end
 
 function TradePanel:ShowForCurrentTrade()
+	previewMode = false
 	local tradeSettings = ns.DB:GetTradeSettings()
 	if not tradeSettings.showQuickPanel then
 		self:Hide()
@@ -1433,7 +1447,23 @@ function TradePanel:ShowForCurrentTrade()
 	self:Refresh()
 end
 
+function TradePanel:ShowPreview(targetName, restricted)
+	previewMode = true
+	activeTargetName = type(targetName) == "string" and targetName or ""
+	activeTargetRestricted = restricted == true
+	expandedTradeId = nil
+
+	local f = CreateTradePanel()
+	f.ScrollFrame:SetVerticalScroll(0)
+	self:Refresh(false)
+end
+
+function TradePanel:IsPreviewActive()
+	return previewMode and IsPanelActive()
+end
+
 function TradePanel:Hide()
+	previewMode = false
 	if panelFrame then
 		panelFrame:Hide()
 	end
