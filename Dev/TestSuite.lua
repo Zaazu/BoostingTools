@@ -6,6 +6,162 @@ local _, ns = ...
 local openedTradeFrame = false
 local tradeHideHooked = false
 
+local SAMPLE_PLAYER_ITEMS = {
+	{ name = "Tempered Potion", count = 20, quality = 3, itemID = 212265, fallbackIcon = "Interface\\Icons\\INV_Potion_93" },
+	{ name = "Flask of Alchemical Chaos", count = 5, quality = 3, itemID = 212283, fallbackIcon = "Interface\\Icons\\INV_Alchemy_Elixir_05" },
+	{ name = "Algari Mana Oil", count = 2, quality = 2, itemID = 224107, fallbackIcon = "Interface\\Icons\\INV_Potion_104" },
+}
+
+local SAMPLE_RECIPIENT_ITEMS = {
+	{ name = "Radiant Ruby", count = 2, quality = 3, itemID = 213455, fallbackIcon = "Interface\\Icons\\INV_Misc_Gem_Ruby_02" },
+	{ name = "Gleaming Shard", count = 10, quality = 3, itemID = 219952, fallbackIcon = "Interface\\Icons\\INV_Enchant_ShardBrilliantLarge" },
+}
+
+local SAMPLE_RECIPIENT_MONEY = 2500000000 -- 250,000g
+
+local function ResolveSampleIcon(item)
+	if item.itemID and C_Item and type(C_Item.GetItemInfoInstant) == "function" then
+		local _, _, _, _, icon = C_Item.GetItemInfoInstant(item.itemID)
+		if icon then
+			return icon
+		end
+	end
+	return item.fallbackIcon
+end
+
+local function SetTradePreviewSlot(prefix, slotIndex, item)
+	local buttonText = _G[prefix .. slotIndex .. "Name"]
+	local itemButton = _G[prefix .. slotIndex .. "ItemButton"]
+	if not buttonText or not itemButton then
+		return
+	end
+
+	if item then
+		local icon = ResolveSampleIcon(item)
+		buttonText:SetText(item.name or "")
+		if item.quality and C_Item and type(C_Item.GetItemQualityColor) == "function" then
+			local r, g, b = C_Item.GetItemQualityColor(item.quality)
+			buttonText:SetTextColor(r, g, b)
+		elseif NORMAL_FONT_COLOR then
+			buttonText:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b)
+		end
+		if type(SetItemButtonTexture) == "function" then
+			SetItemButtonTexture(itemButton, icon)
+		end
+		if type(SetItemButtonCount) == "function" then
+			SetItemButtonCount(itemButton, item.count or 1)
+		end
+		if type(SetItemButtonQuality) == "function" then
+			SetItemButtonQuality(itemButton, item.quality, nil, false, false, not icon)
+		end
+		itemButton.hasItem = icon and 1 or nil
+	else
+		buttonText:SetText("")
+		if NORMAL_FONT_COLOR then
+			buttonText:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b)
+		end
+		if type(SetItemButtonTexture) == "function" then
+			SetItemButtonTexture(itemButton, nil)
+		end
+		if type(SetItemButtonCount) == "function" then
+			SetItemButtonCount(itemButton, 0)
+		end
+		if type(SetItemButtonQuality) == "function" then
+			SetItemButtonQuality(itemButton, nil, nil, false, false, true)
+		end
+		itemButton.hasItem = nil
+	end
+end
+
+local function ClearTradeFramePreview()
+	if not TradeFrame then
+		return
+	end
+	local maxSlots = MAX_TRADE_ITEMS or 7
+	for i = 1, maxSlots do
+		SetTradePreviewSlot("TradePlayerItem", i, nil)
+		SetTradePreviewSlot("TradeRecipientItem", i, nil)
+	end
+	if TradeFrame.RecipientOverlay and TradeFrame.RecipientOverlay.portrait then
+		TradeFrame.RecipientOverlay.portrait:SetTexCoord(0, 1, 0, 1)
+	end
+	if TradeRecipientMoneyFrame and type(MoneyFrame_Update) == "function" then
+		pcall(MoneyFrame_Update, TradeRecipientMoneyFrame, 0)
+	end
+end
+
+local function PopulateTradeFramePreview(targetName, restricted)
+	if not TradeFrame then
+		return
+	end
+
+	-- Hide stale accept highlights left visible when TradeFrame is opened outside a real trade
+	if TradeHighlightPlayer then TradeHighlightPlayer:Hide() end
+	if TradeHighlightRecipient then TradeHighlightRecipient:Hide() end
+	if TradeHighlightPlayerEnchant then TradeHighlightPlayerEnchant:Hide() end
+	if TradeHighlightRecipientEnchant then TradeHighlightRecipientEnchant:Hide() end
+	if TradeFrameTradeButton and TradeFrameTradeButton.WarningIcon then
+		TradeFrameTradeButton.WarningIcon:Hide()
+	end
+
+	-- Player side (LEFT)
+	if type(TradeFrame.SetPortraitToUnit) == "function" then
+		TradeFrame:SetPortraitToUnit("player")
+	end
+	if TradeFramePlayerNameText then
+		local playerName = (type(GetUnitName) == "function" and GetUnitName("player")) or UnitName("player") or "Player"
+		TradeFramePlayerNameText:SetText(playerName)
+	end
+
+	-- Recipient side (RIGHT)
+	if TradeFrameRecipientNameText then
+		local displayTarget
+		if restricted then
+			displayTarget = "Unknown"
+		elseif type(targetName) == "string" and targetName ~= "" then
+			displayTarget = targetName:match("^([^%-]+)") or targetName
+		else
+			displayTarget = "Recipient"
+		end
+		TradeFrameRecipientNameText:SetText(displayTarget)
+	end
+
+	local recipientPortrait = TradeFrame.RecipientOverlay and TradeFrame.RecipientOverlay.portrait
+	if recipientPortrait then
+		recipientPortrait:SetTexCoord(0, 1, 0, 1)
+		local portraitUnit = nil
+		if not restricted and UnitExists("target") then
+			portraitUnit = "target"
+		elseif UnitExists("party1") then
+			portraitUnit = "party1"
+		elseif UnitExists("focus") then
+			portraitUnit = "focus"
+		end
+
+		if portraitUnit and type(SetPortraitTexture) == "function" then
+			SetPortraitTexture(recipientPortrait, portraitUnit)
+		elseif type(CLASS_ICON_TCOORDS) == "table" and CLASS_ICON_TCOORDS["MAGE"] then
+			recipientPortrait:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+			local l, r, t, b = unpack(CLASS_ICON_TCOORDS["MAGE"])
+			recipientPortrait:SetTexCoord(l, r, t, b)
+		elseif type(SetPortraitTexture) == "function" then
+			SetPortraitTexture(recipientPortrait, "player")
+		end
+	end
+
+	-- Populate sample trade slots (1..6) and clear unused / enchant slot (7)
+	local maxSlots = MAX_TRADE_ITEMS or 7
+	for i = 1, maxSlots do
+		SetTradePreviewSlot("TradePlayerItem", i, SAMPLE_PLAYER_ITEMS[i])
+		SetTradePreviewSlot("TradeRecipientItem", i, SAMPLE_RECIPIENT_ITEMS[i])
+	end
+
+	-- Recipient money display (TradePlayerInputMoneyFrame is forbidden by Blizzard)
+	if TradeRecipientMoneyFrame and type(MoneyFrame_Update) == "function" then
+		pcall(MoneyFrame_Update, TradeRecipientMoneyFrame, SAMPLE_RECIPIENT_MONEY)
+	end
+end
+
 local function PickSampleTradeTarget()
 	local trades = ns.Store and ns.Store:GetTrades() or {}
 	local counts = {}
@@ -34,12 +190,18 @@ local function OpenTradePreview(targetName, restricted)
 		if not tradeHideHooked then
 			tradeHideHooked = true
 			TradeFrame:HookScript("OnHide", function()
-				openedTradeFrame = false
+				if openedTradeFrame then
+					openedTradeFrame = false
+					ClearTradeFramePreview()
+				end
 			end)
 		end
 		if not TradeFrame:IsShown() then
 			openedTradeFrame = true
 			ShowUIPanel(TradeFrame)
+		end
+		if openedTradeFrame then
+			PopulateTradeFramePreview(targetName, restricted)
 		end
 	end
 
@@ -50,6 +212,7 @@ local function CloseTradePreview()
 	local inCombat = ns.Secrets and ns.Secrets.IsInCombatLockdown()
 	if openedTradeFrame and not inCombat and TradeFrame and TradeFrame:IsShown() and type(HideUIPanel) == "function" then
 		openedTradeFrame = false
+		ClearTradeFramePreview()
 		HideUIPanel(TradeFrame)
 	end
 	ns.TradePanel:Hide()
