@@ -1,8 +1,9 @@
 package-as: BoostingTools
 
-enable-nolib-creation: yes
+enable-nolib-creation: no
 
 ignore:
+  - .github
   - .gitignore
   - README.md
   - assets
