@@ -50,18 +50,6 @@ local function OpenContextMenu(owner)
 
 		AddMenuIconButton(
 			rootDescription,
-			"ui-hud-minimap-mail-up",
-			string.format("%s |cff8a8e98(%d)|r", L.UI_TAB_MAIL, mailCount),
-			function()
-				if ns.LogWindow and ns.LogWindow.Show then
-					ns.LogWindow:Show("mail")
-				end
-			end,
-			{ width = 16, height = 12 }
-		)
-
-		AddMenuIconButton(
-			rootDescription,
 			"uitools-icon-refresh",
 			string.format("%s |cff8a8e98(%d)|r", L.UI_TAB_TRADE, tradeCount),
 			function()
@@ -70,6 +58,18 @@ local function OpenContextMenu(owner)
 				end
 			end,
 			{ size = 14 }
+		)
+
+		AddMenuIconButton(
+			rootDescription,
+			"ui-hud-minimap-mail-up",
+			string.format("%s |cff8a8e98(%d)|r", L.UI_TAB_MAIL, mailCount),
+			function()
+				if ns.LogWindow and ns.LogWindow.Show then
+					ns.LogWindow:Show("mail")
+				end
+			end,
+			{ width = 16, height = 12 }
 		)
 
 		rootDescription:CreateDivider()
@@ -175,7 +175,7 @@ function MinimapButton:Initialize()
 				return
 			end
 			tooltip:SetText(L.ADDON_NAME, 1, 0.82, 0)
-			tooltip:AddLine(string.format(L.COMPARTMENT_COUNTS, ns.Store:GetMailCount(), ns.Store:GetTradeCount()), 0.85, 0.83, 0.78)
+			tooltip:AddLine(string.format(L.COMPARTMENT_COUNTS, ns.Store:GetTradeCount(), ns.Store:GetMailCount()), 0.85, 0.83, 0.78)
 			tooltip:AddLine(" ")
 			tooltip:AddLine(L.COMPARTMENT_LEFT_CLICK, 0.9, 0.9, 0.9)
 			tooltip:AddLine(L.MINIMAP_RIGHT_CLICK, 0.9, 0.9, 0.9)

@@ -18,7 +18,7 @@ local POPUP_DELETE_ALL = "BOOSTINGTOOLS_DELETE_ALL_LOGS"
 local POPUP_LEGACY_BACKUP_NAG = "BOOSTINGTOOLS_LEGACY_BACKUP_NAG"
 
 local mainFrame = nil
-local currentTab = "mail" -- "mail" | "trade"
+local currentTab = "trade" -- "trade" | "mail"
 local selectedId = nil
 local filteredEntries = {}
 local searchDebounceTimer = nil
@@ -1001,15 +1001,15 @@ local function UpdateTabs()
 		return
 	end
 	local L = ns.L
-	mainFrame.Tab1:SetText(string.format("%s %s (%d)", TAB_MAIL_ICON, L.UI_TAB_MAIL, ns.Store:GetMailCount()))
-	mainFrame.Tab2:SetText(string.format("%s %s (%d)", TAB_TRADE_ICON, L.UI_TAB_TRADE, ns.Store:GetTradeCount()))
+	mainFrame.Tab1:SetText(string.format("%s %s (%d)", TAB_TRADE_ICON, L.UI_TAB_TRADE, ns.Store:GetTradeCount()))
+	mainFrame.Tab2:SetText(string.format("%s %s (%d)", TAB_MAIL_ICON, L.UI_TAB_MAIL, ns.Store:GetMailCount()))
 
 	if type(PanelTemplates_TabResize) == "function" then
 		PanelTemplates_TabResize(mainFrame.Tab1, 0)
 		PanelTemplates_TabResize(mainFrame.Tab2, 0)
 	end
 	if type(PanelTemplates_SetTab) == "function" then
-		PanelTemplates_SetTab(mainFrame, currentTab == "mail" and 1 or 2)
+		PanelTemplates_SetTab(mainFrame, currentTab == "trade" and 1 or 2)
 	end
 
 	if mainFrame.ClearBackupTab then
@@ -1250,7 +1250,9 @@ local function CreateMainWindow()
 	searchBox:SetSize(260, 22)
 	searchBox:SetPoint("LEFT", toolbar, "LEFT", 0, 0)
 	searchBox:SetAutoFocus(false)
-	searchBox.Instructions:SetText(L.UI_SEARCH_MAIL_PLACEHOLDER)
+	searchBox.Instructions:SetText(
+		currentTab == "trade" and L.UI_SEARCH_TRADE_PLACEHOLDER or L.UI_SEARCH_MAIL_PLACEHOLDER
+	)
 	searchBox:HookScript("OnTextChanged", function(self)
 		local text = self:GetText() or ""
 		if text == tabSearch[currentTab] then
@@ -1464,14 +1466,14 @@ local function CreateMainWindow()
 	tab1:SetID(1)
 	tab1:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 12, 2)
 	tab1:SetScript("OnClick", function()
-		LogWindow:SwitchTab("mail")
+		LogWindow:SwitchTab("trade")
 	end)
 
 	local tab2 = CreateFrame("Button", "BoostingToolsMainFrameTab2", f, "PanelTabButtonTemplate")
 	tab2:SetID(2)
 	tab2:SetPoint("LEFT", tab1, "RIGHT", 4, 0)
 	tab2:SetScript("OnClick", function()
-		LogWindow:SwitchTab("trade")
+		LogWindow:SwitchTab("mail")
 	end)
 
 	local clearBackupTab = CreateFrame("Button", "BoostingToolsMainFrameClearBackupTab", f, "PanelTabButtonTemplate")

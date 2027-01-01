@@ -304,7 +304,7 @@ function BoostingTools_OnAddonCompartmentEnter(_, menuButtonFrame)
 	end
 	GameTooltip:SetOwner(menuButtonFrame, "ANCHOR_LEFT")
 	GameTooltip:SetText(L.ADDON_NAME, 1, 0.82, 0)
-	GameTooltip:AddLine(string.format(L.COMPARTMENT_COUNTS, ns.Store:GetMailCount(), ns.Store:GetTradeCount()), 0.85, 0.83, 0.78)
+	GameTooltip:AddLine(string.format(L.COMPARTMENT_COUNTS, ns.Store:GetTradeCount(), ns.Store:GetMailCount()), 0.85, 0.83, 0.78)
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddLine(L.COMPARTMENT_LEFT_CLICK, 0.9, 0.9, 0.9)
 	GameTooltip:AddLine(L.COMPARTMENT_RIGHT_CLICK, 0.9, 0.9, 0.9)

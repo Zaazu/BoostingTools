@@ -50,14 +50,14 @@ local L = {
 	STATUS_BACKUP_PRESENT = "present (%d trades, %d mails)",
 	STATUS_BACKUP_ABSENT = "none",
 
-	SLASH_HELP = "Commands: /btools (toggle log window), /btools mail, /btools trade, /btools overlay [lock/unlock/reset], /btools minimap, /btools settings, /btools status.",
+	SLASH_HELP = "Commands: /btools (toggle log window), /btools trade, /btools mail, /btools overlay [lock/unlock/reset], /btools minimap, /btools settings, /btools status.",
 	OPTIONS_UNAVAILABLE = "Addon options are unavailable in this client state.",
 	CANNOT_OPEN_IN_COMBAT = "Cannot open options during combat.",
 
 	-- Addon Compartment & Minimap Button
-	COMPARTMENT_LEFT_CLICK = "Left-click: Toggle Mail & Trade Log",
+	COMPARTMENT_LEFT_CLICK = "Left-click: Toggle Trade & Mail Log",
 	COMPARTMENT_RIGHT_CLICK = "Right-click: Open Settings",
-	COMPARTMENT_COUNTS = "%d mail(s), %d trade(s) logged",
+	COMPARTMENT_COUNTS = "%d trade(s), %d mail(s) logged",
 	MINIMAP_RIGHT_CLICK = "Right-click: Quick Menu",
 	MINIMAP_DRAG_HINT = "Drag: Move minimap button",
 	MINIMAP_SHOWN_MSG = "Minimap button shown.",
@@ -189,7 +189,7 @@ local L = {
 	UI_TOOLTIP_CLICK_FOR_DETAILS = "Click row for full item grid & exact details.",
 	UI_EMPTY_MAIL_TITLE = "No mail entries recorded",
 	UI_EMPTY_TRADE_TITLE = "No trade entries recorded",
-	UI_EMPTY_RECORDED_DESC = "New transactions will appear here automatically as you send mail or trade in-game.",
+	UI_EMPTY_RECORDED_DESC = "New transactions will appear here automatically as you trade or send mail in-game.",
 	UI_EMPTY_MATCH_TITLE = "No matching entries",
 	UI_EMPTY_MATCH_DESC = "No rows match your current search or active filters.",
 	UI_RESET_SEARCH_FILTERS = "Reset Search & Filters",
