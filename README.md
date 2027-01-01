@@ -1,7 +1,7 @@
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/zaazu)
 
 
-# BoostingTools
+<h1><img src="assets/Icon%20No%20BG.png" alt="BoostingTools" width="36" height="36" align="absmiddle" /> BoostingTools</h1>
 
 A lightweight trade and mail log addon for **World of Warcraft (Retail)**, version 2 is rebuilt from the ground up for performance and ease of use.
 
