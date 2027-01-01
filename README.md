@@ -1,3 +1,6 @@
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/zaazu)
+
+
 # BoostingTools
 
 A lightweight trade and mail log addon for **World of Warcraft (Retail)**, version 2 is rebuilt from the ground up for performance and ease of use.
@@ -26,6 +29,12 @@ Use `/btools` or `/boostingtools`:
 ## Settings
 
 Configure BoostingTools in **Options > AddOns > BoostingTools** (or via `/btools settings`).
+
+## Coming Soon
+
+- Localization (additional languages)
+- Support for other WoW versions (Forever, Classic, etc.)
+- Have an idea or feature request? [Suggest changes on GitHub](https://github.com/Zaazu/BoostingTools/issues)
 
 ## Credits
 
