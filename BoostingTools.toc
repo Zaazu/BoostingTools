@@ -29,6 +29,7 @@ Core\Migration.lua
 Core\Store.lua
 Core\Export.lua
 Modules\TradeLogger.lua
+Modules\TradeAnnouncer.lua
 Modules\MailLogger.lua
 Modules\RealmTooltip.lua
 UI\Formatting.lua

@@ -130,6 +130,41 @@ function Compat.GetCurrentZone()
 	return ""
 end
 
+--- Returns the active group chat channel ("INSTANCE_CHAT", "RAID", or "PARTY"), or nil when solo.
+function Compat.GetActiveGroupChatType()
+	local instanceCategory = LE_PARTY_CATEGORY_INSTANCE or (Enum and Enum.PartyCategory and Enum.PartyCategory.Instance) or 2
+	if type(IsInGroup) == "function" and Secrets.SafeBoolean(IsInGroup(instanceCategory), false) then
+		return "INSTANCE_CHAT"
+	end
+	if type(IsInRaid) == "function" and Secrets.SafeBoolean(IsInRaid(), false) then
+		return "RAID"
+	end
+	if type(IsInGroup) == "function" and Secrets.SafeBoolean(IsInGroup(), false) then
+		return "PARTY"
+	end
+	return nil
+end
+
+--- Sends a chat message using Retail 12.1.7's C_ChatInfo.SendChatMessage (with legacy fallback).
+function Compat.SendChatMessage(message, chatType, target)
+	if type(message) ~= "string" or message == "" or type(chatType) ~= "string" or chatType == "" then
+		return false
+	end
+	if not Secrets.CanAccessAll(message, chatType, target) then
+		return false
+	end
+
+	local sendFn = (C_ChatInfo and type(C_ChatInfo.SendChatMessage) == "function" and C_ChatInfo.SendChatMessage)
+		or (type(SendChatMessage) == "function" and SendChatMessage)
+		or nil
+	if not sendFn then
+		return false
+	end
+
+	local ok = pcall(sendFn, message, chatType, nil, target)
+	return ok == true
+end
+
 function Compat.ExtractItemID(itemLink)
 	local safeLink = Secrets.SafeString(itemLink, nil)
 	if not safeLink then

@@ -1259,6 +1259,8 @@ local function CreateTradePanel()
 					local ts = ns.DB:GetTradeSettings()
 					ts.announceChannel = ch.key
 					ts.announceEnabled = true
+					ns.Events:Trigger("SETTINGS_CHANGED", "trade.announceChannel", ts.announceChannel)
+					ns.Events:Trigger("SETTINGS_CHANGED", "trade.announceEnabled", ts.announceEnabled)
 					TradePanel:RefreshControlsBar()
 				end
 			)
@@ -1273,6 +1275,7 @@ local function CreateTradePanel()
 		PlayClickSound()
 		local ts = ns.DB:GetTradeSettings()
 		ts.announceEnabled = not ts.announceEnabled
+		ns.Events:Trigger("SETTINGS_CHANGED", "trade.announceEnabled", ts.announceEnabled)
 		TradePanel:RefreshControlsBar()
 	end)
 	f.ChkAnnounce = chkAnnounce
@@ -1661,7 +1664,7 @@ function TradePanel:Initialize()
 			else
 				TradePanel:Hide()
 			end
-		elseif key == "trade.enabled" then
+		elseif key == "trade.enabled" or key == "trade.announceEnabled" or key == "trade.announceChannel" then
 			if IsPanelActive() then
 				TradePanel:RefreshControlsBar()
 			end

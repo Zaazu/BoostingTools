@@ -91,6 +91,76 @@ subcommands.trade = function(rest)
 	ns.Print(string.format("Previewing Trade History panel for %s (%d trade(s)). Press Esc or type /bttest trade to close.", sampleName, sampleCount))
 end
 
+subcommands.announce = function()
+	if not (ns.TradeAnnouncer and type(ns.TradeAnnouncer.BuildMessages) == "function") then
+		ns.Print("TradeAnnouncer is not loaded.")
+		return
+	end
+
+	local samples = {
+		{
+			label = "Both gold + items",
+			entry = {
+				status = "completed",
+				target = "Buyer-Draenor",
+				playerMoney = 123456,
+				targetMoney = 500000000,
+				playerItems = {
+					{ name = "Tempered Potion", count = 10 },
+					{ name = "Flask of Alchemical Chaos", count = 5 },
+					{ name = "Algari Mana Oil", count = 1 },
+				},
+				targetItems = {
+					{ name = "Radiant Ruby", count = 2 },
+				},
+			},
+		},
+		{
+			label = "Gave gold only",
+			entry = {
+				status = "completed",
+				target = "Booster-Kazzak",
+				playerMoney = 1500000000,
+				targetMoney = 0,
+				playerItems = {},
+				targetItems = {},
+			},
+		},
+		{
+			label = "Received items only",
+			entry = {
+				status = "completed",
+				target = "Buyer-Draenor",
+				playerMoney = 0,
+				targetMoney = 0,
+				playerItems = {},
+				targetItems = {
+					{ name = "Gleaming Shard", count = 20 },
+				},
+			},
+		},
+		{
+			label = "Cancelled",
+			entry = {
+				status = "cancelled",
+				target = "Buyer-Draenor",
+				playerMoney = 500000,
+				targetMoney = 0,
+				playerItems = {},
+				targetItems = {},
+			},
+		},
+	}
+
+	ns.Print("Trade announcement preview (local only, nothing sent to chat):")
+	for i = 1, #samples do
+		local lines = ns.TradeAnnouncer:BuildMessages(samples[i].entry)
+		for j = 1, #lines do
+			print(string.format("|cff8a8e98[%s]|r %s", samples[i].label, lines[j]))
+		end
+	end
+end
+
 SLASH_BOOSTINGTOOLS_TEST1 = "/bttest"
 SlashCmdList.BOOSTINGTOOLS_TEST = function(input)
 	local raw = type(input) == "string" and input or ""
@@ -103,5 +173,5 @@ SlashCmdList.BOOSTINGTOOLS_TEST = function(input)
 		return
 	end
 
-	ns.Print("Test commands: /bttest trade [Name-Realm / restricted / off]")
+	ns.Print("Test commands: /bttest trade [Name-Realm / restricted / off], /bttest announce")
 end

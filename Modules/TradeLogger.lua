@@ -95,7 +95,7 @@ local function CommitTrade(trade, status, reason)
 		return
 	end
 
-	ns.Store:AddTrade({
+	local entry = {
 		timestamp = Compat.GetServerTime(),
 		zone = Compat.GetCurrentZone(),
 		player = trade.player,
@@ -107,7 +107,13 @@ local function CommitTrade(trade, status, reason)
 		targetItems = CompactSlots(trade.targetSlots),
 		status = status,
 		reason = reason,
-	})
+	}
+
+	ns.Store:AddTrade(entry)
+
+	if ns.TradeAnnouncer and type(ns.TradeAnnouncer.Announce) == "function" then
+		ns.TradeAnnouncer:Announce(entry)
+	end
 end
 
 local function BeginTradeSession()

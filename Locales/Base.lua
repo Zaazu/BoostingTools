@@ -16,6 +16,10 @@ local L = {
 	OPTIONS_TRADE_ENABLED_TOOLTIP = "Record completed, cancelled, and failed player trades.",
 	OPTIONS_TRADE_QUICK_PANEL = "Show Trade History panel while trading",
 	OPTIONS_TRADE_QUICK_PANEL_TOOLTIP = "Display a compact Trade History side panel next to the Trade window showing past trades with your current trade partner.",
+	OPTIONS_TRADE_ANNOUNCE = "Announce trades in chat",
+	OPTIONS_TRADE_ANNOUNCE_TOOLTIP = "Post a summary of completed and cancelled trades in the selected channel (requires Log trades to be enabled).",
+	OPTIONS_TRADE_ANNOUNCE_CHANNEL = "Announce channel",
+	OPTIONS_TRADE_ANNOUNCE_CHANNEL_TOOLTIP = "Choose whether trade announcements are sent to your Group (Party / Raid / Instance) or Whispered to the trade partner.",
 
 	OPTIONS_SECTION_MAIL = "Mail Logging",
 	OPTIONS_MAIL_LOG_SENT = "Log sent mail",
@@ -264,9 +268,21 @@ local L = {
 	UI_TP_BAR_LOG_TRADE = "Log trade",
 	UI_TP_BAR_LOG_TRADE_TOOLTIP = "Toggle trade logging on or off (synced with Settings).",
 	UI_TP_BAR_ANNOUNCE_IN = "Announce in",
-	UI_TP_BAR_ANNOUNCE_TOOLTIP = "Announce completed trades in the selected channel (coming soon).",
+	UI_TP_BAR_ANNOUNCE_TOOLTIP = "Announce completed and cancelled trades in the selected channel.",
 	UI_TP_CHANNEL_GROUP = "Group",
 	UI_TP_CHANNEL_WHISPER = "Whisper",
+
+	-- Trade Chat Announcements
+	ANNOUNCE_TRADE_COMPLETED = "Trade with %s completed.",
+	ANNOUNCE_TRADE_CANCELLED = "Trade with %s cancelled.",
+	ANNOUNCE_TRADE_GAVE = "I gave %s.",
+	ANNOUNCE_TRADE_RECEIVED = "I received %s.",
+	ANNOUNCE_TRADE_GAVE_CONT = "I gave (cont.):",
+	ANNOUNCE_TRADE_RECEIVED_CONT = "I received (cont.):",
+	ANNOUNCE_AND = "and",
+	ANNOUNCE_GOLD = "gold",
+	ANNOUNCE_SILVER = "silver",
+	ANNOUNCE_COPPER = "copper",
 
 	-- Character Info Overlay
 	UI_CHAR_INFO_TOOLTIP_TITLE = "Character Info Overlay",

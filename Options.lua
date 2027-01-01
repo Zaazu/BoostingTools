@@ -55,7 +55,11 @@ local function AddSectionHeader(layout, text)
 	return nil
 end
 
-local function RegisterBooleanOption(category, varSuffix, key, tbl, label, tooltip, eventKey)
+local function RegisterBooleanOption(category, varSuffix, key, tbl, label, tooltip, eventKey, defaultVal)
+	local defaultValue = defaultVal ~= nil and defaultVal or true
+	if defaultVal == false then
+		defaultValue = false
+	end
 	local setting = Settings.RegisterAddOnSetting(
 		category,
 		addonName .. "_" .. varSuffix,
@@ -63,7 +67,7 @@ local function RegisterBooleanOption(category, varSuffix, key, tbl, label, toolt
 		tbl,
 		Settings.VarType.Boolean,
 		label,
-		true
+		defaultValue
 	)
 	setting:SetValueChangedCallback(function(_, value)
 		ns.Events:Trigger("SETTINGS_CHANGED", eventKey, value)
@@ -127,8 +131,30 @@ function Options:Initialize()
 
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)
-	RegisterBooleanOption(category, "TRADE_ENABLED", "enabled", tradeSettings, L.OPTIONS_TRADE_ENABLED, L.OPTIONS_TRADE_ENABLED_TOOLTIP, "trade.enabled")
-	RegisterBooleanOption(category, "TRADE_SHOW_QUICK_PANEL", "showQuickPanel", tradeSettings, L.OPTIONS_TRADE_QUICK_PANEL, L.OPTIONS_TRADE_QUICK_PANEL_TOOLTIP, "trade.showQuickPanel")
+	RegisterBooleanOption(category, "TRADE_ENABLED", "enabled", tradeSettings, L.OPTIONS_TRADE_ENABLED, L.OPTIONS_TRADE_ENABLED_TOOLTIP, "trade.enabled", true)
+	RegisterBooleanOption(category, "TRADE_SHOW_QUICK_PANEL", "showQuickPanel", tradeSettings, L.OPTIONS_TRADE_QUICK_PANEL, L.OPTIONS_TRADE_QUICK_PANEL_TOOLTIP, "trade.showQuickPanel", true)
+	RegisterBooleanOption(category, "TRADE_ANNOUNCE_ENABLED", "announceEnabled", tradeSettings, L.OPTIONS_TRADE_ANNOUNCE, L.OPTIONS_TRADE_ANNOUNCE_TOOLTIP, "trade.announceEnabled", false)
+	if type(Settings.CreateDropdown) == "function" and type(Settings.CreateControlTextContainer) == "function" then
+		local channelSetting = Settings.RegisterAddOnSetting(
+			category,
+			addonName .. "_TRADE_ANNOUNCE_CHANNEL",
+			"announceChannel",
+			tradeSettings,
+			Settings.VarType.String,
+			L.OPTIONS_TRADE_ANNOUNCE_CHANNEL,
+			"group"
+		)
+		channelSetting:SetValueChangedCallback(function(_, value)
+			ns.Events:Trigger("SETTINGS_CHANGED", "trade.announceChannel", value)
+		end)
+		local function GetAnnounceChannelOptions()
+			local container = Settings.CreateControlTextContainer()
+			container:Add("group", L.UI_TP_CHANNEL_GROUP)
+			container:Add("whisper", L.UI_TP_CHANNEL_WHISPER)
+			return container:GetData()
+		end
+		Settings.CreateDropdown(category, channelSetting, GetAnnounceChannelOptions, L.OPTIONS_TRADE_ANNOUNCE_CHANNEL_TOOLTIP)
+	end
 
 	-- Mail Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_MAIL)
