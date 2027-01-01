@@ -1583,9 +1583,18 @@ function TradePanel:ShowPreview(targetName, restricted)
 	activeTargetRestricted = restricted == true
 	expandedTradeId = nil
 
+	local tradeSettings = ns.DB:GetTradeSettings()
+	if not tradeSettings.showQuickPanel then
+		if panelFrame then
+			panelFrame:Hide()
+		end
+		return false
+	end
+
 	local f = CreateTradePanel()
 	f.ScrollFrame:SetVerticalScroll(0)
 	self:Refresh(false)
+	return true
 end
 
 function TradePanel:IsPreviewActive()
@@ -1658,11 +1667,15 @@ function TradePanel:Initialize()
 	ns.Events:Register("SETTINGS_CHANGED", function(key, value)
 		if key == "trade.showQuickPanel" then
 			if value then
-				if TradeFrame and TradeFrame:IsShown() then
+				if previewMode then
+					local f = CreateTradePanel()
+					f.ScrollFrame:SetVerticalScroll(0)
+					TradePanel:Refresh(false)
+				elseif TradeFrame and TradeFrame:IsShown() then
 					TradePanel:ShowForCurrentTrade()
 				end
-			else
-				TradePanel:Hide()
+			elseif panelFrame then
+				panelFrame:Hide()
 			end
 		elseif key == "trade.enabled" or key == "trade.announceEnabled" or key == "trade.announceChannel" then
 			if IsPanelActive() then

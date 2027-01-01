@@ -43,7 +43,7 @@ local function OpenTradePreview(targetName, restricted)
 		end
 	end
 
-	ns.TradePanel:ShowPreview(targetName, restricted)
+	return ns.TradePanel:ShowPreview(targetName, restricted)
 end
 
 local function CloseTradePreview()
@@ -65,21 +65,29 @@ subcommands.trade = function(rest)
 	local arg = type(rest) == "string" and rest:match("^%s*(.-)%s*$") or ""
 	local lower = arg:lower()
 
-	if lower == "off" or lower == "close" or lower == "hide" or (arg == "" and ns.TradePanel:IsPreviewActive()) then
+	if lower == "off" or lower == "close" or lower == "hide" or (arg == "" and (ns.TradePanel:IsPreviewActive() or openedTradeFrame)) then
 		CloseTradePreview()
 		ns.Print("Trade panel preview closed.")
 		return
 	end
 
 	if lower == "restricted" then
-		OpenTradePreview("", true)
-		ns.Print("Previewing Trade History panel (restricted target state). Press Esc or type /bttest trade to close.")
+		local shown = OpenTradePreview("", true)
+		if shown then
+			ns.Print("Previewing Trade panel (restricted target state). Press Esc or type /bttest trade to close.")
+		else
+			ns.Print("Trade window opened, but 'Show Trade panel while trading' is disabled in Settings.")
+		end
 		return
 	end
 
 	if arg ~= "" then
-		OpenTradePreview(arg, false)
-		ns.Print("Previewing Trade History panel for: " .. arg .. " (press Esc or type /bttest trade to close).")
+		local shown = OpenTradePreview(arg, false)
+		if shown then
+			ns.Print("Previewing Trade panel for: " .. arg .. " (press Esc or type /bttest trade to close).")
+		else
+			ns.Print("Trade window opened, but 'Show Trade panel while trading' is disabled in Settings.")
+		end
 		return
 	end
 
@@ -87,8 +95,12 @@ subcommands.trade = function(rest)
 	if sampleName == "" then
 		sampleName = "TestBuyer-Kazzak"
 	end
-	OpenTradePreview(sampleName, false)
-	ns.Print(string.format("Previewing Trade History panel for %s (%d trade(s)). Press Esc or type /bttest trade to close.", sampleName, sampleCount))
+	local shown = OpenTradePreview(sampleName, false)
+	if shown then
+		ns.Print(string.format("Previewing Trade panel for %s (%d trade(s)). Press Esc or type /bttest trade to close.", sampleName, sampleCount))
+	else
+		ns.Print("Trade window opened, but 'Show Trade panel while trading' is disabled in Settings.")
+	end
 end
 
 subcommands.announce = function()
