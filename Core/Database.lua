@@ -43,6 +43,7 @@ function DB:Initialize()
 	local tradeSettings = EnsureTable(settings, "trade")
 	local mailSettings = EnsureTable(settings, "mail")
 	local charInfoSettings = EnsureTable(settings, "charInfo")
+	local tooltipSettings = EnsureTable(settings, "tooltip")
 	local uiSettings = EnsureTable(settings, "ui")
 	local tradePanelSettings = EnsureTable(uiSettings, "tradePanel")
 	local minimapSettings = EnsureTable(settings, "minimap")
@@ -69,6 +70,9 @@ function DB:Initialize()
 	end
 	if type(minimapSettings.hide) ~= "boolean" then
 		minimapSettings.hide = false
+	end
+	if type(tooltipSettings.showRealmLanguage) ~= "boolean" then
+		tooltipSettings.showRealmLanguage = true
 	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
@@ -155,6 +159,10 @@ end
 
 function DB:GetCharInfoSettings()
 	return self:GetRoot().settings.charInfo
+end
+
+function DB:GetTooltipSettings()
+	return self:GetRoot().settings.tooltip
 end
 
 function DB:GetUISettings()

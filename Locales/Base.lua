@@ -8,6 +8,8 @@ local L = {
 	OPTIONS_SECTION_GENERAL = "General",
 	OPTIONS_MINIMAP_BUTTON = "Show minimap button",
 	OPTIONS_MINIMAP_BUTTON_TOOLTIP = "Show or hide the BoostingTools minimap button.",
+	OPTIONS_TOOLTIP_REALM_LANGUAGE = "Show realm language in player tooltips",
+	OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP = "Display each player's realm language (for example, German (DE) or English (EU)) on player mouseover tooltips.",
 
 	OPTIONS_SECTION_TRADE = "Trade Logging",
 	OPTIONS_TRADE_ENABLED = "Log trades",
@@ -66,6 +68,18 @@ local L = {
 	MINIMAP_MENU_SHOW_OVERLAY = "Show Overlay",
 	MINIMAP_MENU_LOCK_OVERLAY = "Lock Overlay",
 	MINIMAP_MENU_RESET_OVERLAY = "Reset Position & Size",
+
+	-- Realm Language Tooltip
+	TOOLTIP_REALM_LABEL = "Realm:",
+	REALM_LANG_ENGLISH = "English",
+	REALM_LANG_GERMAN = "German",
+	REALM_LANG_FRENCH = "French",
+	REALM_LANG_SPANISH = "Spanish",
+	REALM_LANG_ITALIAN = "Italian",
+	REALM_LANG_RUSSIAN = "Russian",
+	REALM_LANG_PORTUGUESE = "Portuguese",
+	REALM_LANG_KOREAN = "Korean",
+	REALM_LANG_CHINESE = "Chinese",
 
 	-- Main Log Window & Tabs
 	UI_TAB_MAIL = "Mail Log",

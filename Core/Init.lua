@@ -106,6 +106,10 @@ lifecycleFrame:SetScript("OnEvent", function(self, event, arg1)
 			ns.MailLogger:Initialize()
 		end
 
+		if ns.RealmTooltip and ns.RealmTooltip.Initialize then
+			ns.RealmTooltip:Initialize()
+		end
+
 		if ns.LogWindow and ns.LogWindow.Initialize then
 			ns.LogWindow:Initialize()
 		end

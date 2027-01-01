@@ -91,6 +91,7 @@ function Options:Initialize()
 
 	local tradeSettings = ns.DB:GetTradeSettings()
 	local mailSettings = ns.DB:GetMailSettings()
+	local tooltipSettings = ns.DB:GetTooltipSettings()
 
 	local category, layout = Settings.RegisterVerticalLayoutCategory(L.ADDON_NAME)
 
@@ -114,6 +115,15 @@ function Options:Initialize()
 		)
 		Settings.CreateCheckbox(category, minimapSetting, L.OPTIONS_MINIMAP_BUTTON_TOOLTIP)
 	end
+	RegisterBooleanOption(
+		category,
+		"TOOLTIP_REALM_LANGUAGE",
+		"showRealmLanguage",
+		tooltipSettings,
+		L.OPTIONS_TOOLTIP_REALM_LANGUAGE,
+		L.OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP,
+		"tooltip.showRealmLanguage"
+	)
 
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)

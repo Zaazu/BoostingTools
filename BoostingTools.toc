@@ -8,8 +8,8 @@
 ## AddonCompartmentFuncOnEnter: BoostingTools_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: BoostingTools_OnAddonCompartmentLeave
 ## SavedVariables: BoostingToolsDB, BToolsDB
-## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
-## X-Embeds: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
+## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0, LibRealmInfo
+## X-Embeds: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0, LibRealmInfo
 ## X-Curse-Project-ID: 545028
 
 #@no-lib-strip@
@@ -17,6 +17,7 @@ Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\lib.xml
+Libs\LibRealmInfo\LibRealmInfo.lua
 #@end-no-lib-strip@
 
 Locales\Base.lua
@@ -29,6 +30,7 @@ Core\Store.lua
 Core\Export.lua
 Modules\TradeLogger.lua
 Modules\MailLogger.lua
+Modules\RealmTooltip.lua
 UI\Formatting.lua
 UI\CopyDialog.lua
 UI\FilterPopover.lua
