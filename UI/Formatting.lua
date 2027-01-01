@@ -3,6 +3,12 @@ local _, ns = ...
 local UIFormat = {}
 ns.UIFormat = UIFormat
 
+function UIFormat.PlaySound(soundKitKey)
+	if type(PlaySound) == "function" and SOUNDKIT and soundKitKey and SOUNDKIT[soundKitKey] then
+		PlaySound(SOUNDKIT[soundKitKey])
+	end
+end
+
 local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t"
 local SILVER_ICON = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t"
 local COPPER_ICON = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t"

@@ -18,9 +18,9 @@ local function EaseOutCubic(t)
 	return 1 - inv * inv * inv
 end
 
-local function PlayOptionSound()
-	if type(PlaySound) == "function" and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
-		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+local function PlayOptionSound(isOff)
+	if ns.UIFormat and ns.UIFormat.PlaySound then
+		ns.UIFormat.PlaySound(isOff and "IG_MAINMENU_OPTION_CHECKBOX_OFF" or "IG_MAINMENU_OPTION_CHECKBOX_ON")
 	end
 end
 
@@ -320,7 +320,7 @@ function FilterPopover:Create(mainFrame, parentToolbar, controller)
 	resetBtn:SetPoint("CENTER", trigger, "TOPRIGHT", -2, 0)
 	resetBtn:Hide()
 	resetBtn:SetScript("OnClick", function()
-		PlayOptionSound()
+		PlayOptionSound(true)
 		if controller.onReset then
 			controller.onReset()
 		end
@@ -379,7 +379,7 @@ function FilterPopover:Create(mainFrame, parentToolbar, controller)
 	headerReset:SetScript("OnEnter", function() headerResetText:SetTextColor(1, 0.82, 0) end)
 	headerReset:SetScript("OnLeave", function() headerResetText:SetTextColor(0.66, 0.64, 0.59) end)
 	headerReset:SetScript("OnClick", function()
-		PlayOptionSound()
+		PlayOptionSound(true)
 		if controller.onReset then
 			controller.onReset()
 		end
@@ -446,8 +446,10 @@ function FilterPopover:Create(mainFrame, parentToolbar, controller)
 
 	trigger:SetScript("OnClick", function()
 		if pop:IsShown() then
+			PlayOptionSound(true)
 			pop:Hide()
 		else
+			PlayOptionSound(false)
 			FilterPopover:Refresh(false)
 			pop:ClearAllPoints()
 			pop:SetPoint("TOPLEFT", trigger, "BOTTOMLEFT", 0, -6)
@@ -599,9 +601,10 @@ function FilterPopover:Refresh(animateSegments)
 			row.Text:SetTextColor(0.78, 0.76, 0.72)
 		end
 		row:SetScript("OnClick", function()
-			PlayOptionSound()
 			local filters = self.controller.getFilters()
-			filters[opt.key] = not filters[opt.key]
+			local nextVal = not filters[opt.key]
+			filters[opt.key] = nextVal
+			PlayOptionSound(not nextVal)
 			self.controller.onChanged()
 		end)
 		row:Show()

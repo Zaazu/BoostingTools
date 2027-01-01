@@ -407,6 +407,7 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	nextIcon:SetAtlas("common-dropdown-icon-next", true)
 	nextBtn.Icon = nextIcon
 	nextBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		if callbacks.onStep then
 			callbacks.onStep(1)
 		end
@@ -427,6 +428,7 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	prevIcon:SetAtlas("common-dropdown-icon-back", true)
 	prevBtn.Icon = prevIcon
 	prevBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		if callbacks.onStep then
 			callbacks.onStep(-1)
 		end
@@ -467,6 +469,7 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	copyBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -3, 10)
 	copyBtn:SetText(L.UI_COPY_PROOF)
 	copyBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		if currentEntry and callbacks.onCopyProof then
 			callbacks.onCopyProof(currentTab, currentEntry)
 		end
@@ -479,6 +482,7 @@ function DetailPopout:Create(mainFrame, actionCallbacks)
 	filterBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 10)
 	filterBtn:SetText(L.UI_FILTER_PLAYER)
 	filterBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		if currentEntry and callbacks.onFilterPlayer then
 			callbacks.onFilterPlayer(currentTab, currentEntry)
 		end

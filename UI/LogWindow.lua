@@ -1051,6 +1051,7 @@ function LogWindow:SwitchTab(tab)
 	if currentTab == tab and mainFrame then
 		return
 	end
+	UIFormat.PlaySound("IG_CHARACTER_INFO_TAB")
 	currentTab = tab
 	selectedId = nil
 	ns.FilterPopover:Hide()
@@ -1069,12 +1070,14 @@ end
 
 function LogWindow:SelectEntry(id, forceOpen)
 	if not forceOpen and selectedId == id then
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_OFF")
 		selectedId = nil
 		ns.DetailPopout:Hide()
 		self:Refresh()
 		return
 	end
 
+	UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 	selectedId = id
 	self:Refresh()
 end
@@ -1229,6 +1232,7 @@ local function CreateMainWindow()
 	settingsBtn:SetPushedAtlas("common-dropdown-a-button-settings-pressed-shadowless")
 	settingsBtn:SetHighlightAtlas("common-dropdown-a-button-settings-hover-shadowless")
 	settingsBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		if ns.Options and ns.Options.Open then
 			ns.Options:Open()
 		end
@@ -1356,6 +1360,7 @@ local function CreateMainWindow()
 			if not self.colKey then
 				return
 			end
+			UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 			local st = tabSort[currentTab]
 			if st.col == self.colKey then
 				st.dir = st.dir == "asc" and "desc" or "asc"
@@ -1407,6 +1412,7 @@ local function CreateMainWindow()
 	emptyResetBtn:SetPoint("TOP", emptyDesc, "BOTTOM", 0, -12)
 	emptyResetBtn:SetText(L.UI_RESET_SEARCH_FILTERS)
 	emptyResetBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_OFF")
 		tabSearch[currentTab] = ""
 		searchBox:SetText("")
 		ResetTabFilters()
@@ -1445,6 +1451,7 @@ local function CreateMainWindow()
 	goldToggle.Text = goldToggleText
 
 	goldToggle:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		local settings = ns.DB:GetUISettings()
 		settings.footerGoldMode = settings.footerGoldMode == "inout" and "net" or "inout"
 		UpdateFooterGold()
@@ -1479,6 +1486,7 @@ local function CreateMainWindow()
 	local clearBackupTab = CreateFrame("Button", "BoostingToolsMainFrameClearBackupTab", f, "PanelTabButtonTemplate")
 	clearBackupTab:SetPoint("LEFT", tab2, "RIGHT", 4, 0)
 	clearBackupTab:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_CHARACTER_INFO_TAB")
 		if ns.Options and type(ns.Options.RequestClearLegacyBackup) == "function" then
 			ns.Options:RequestClearLegacyBackup()
 		end
@@ -1574,6 +1582,7 @@ local function CreateMainWindow()
 	undoBtn:SetPoint("RIGHT", toast, "RIGHT", -8, 0)
 	undoBtn:SetText(L.UI_UNDO)
 	undoBtn:SetScript("OnClick", function()
+		UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 		UndoLastDelete()
 	end)
 	toast.UndoBtn = undoBtn
@@ -1645,12 +1654,14 @@ local function CreateMainWindow()
 	end)
 
 	f:SetScript("OnShow", function(self)
+		UIFormat.PlaySound("IG_CHARACTER_INFO_OPEN")
 		EnsureKeyboardNavState(self)
 		LogWindow:RelayoutTable()
 		LogWindow:Refresh()
 		MaybeShowLegacyBackupNag()
 	end)
 	f:SetScript("OnHide", function()
+		UIFormat.PlaySound("IG_CHARACTER_INFO_CLOSE")
 		selectedId = nil
 		ns.FilterPopover:Hide()
 		ns.DetailPopout:Hide()

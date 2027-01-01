@@ -85,6 +85,9 @@ local function ConfigureCopyBox(box, dialog)
 			end
 			pendingClose = true
 			local gen = showGeneration
+			if ns.UIFormat and ns.UIFormat.PlaySound then
+				ns.UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+			end
 			dialog.Subtitle:SetText(ns.L.UI_COPY_COPIED)
 			local function FinishAutoClose()
 				if gen ~= showGeneration or not dialog:IsShown() then
@@ -219,6 +222,9 @@ local function CreateCopyDialog()
 	closeAction:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 10)
 	closeAction:SetText(L.UI_CLOSE)
 	closeAction:SetScript("OnClick", function()
+		if ns.UIFormat and ns.UIFormat.PlaySound then
+			ns.UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_OFF")
+		end
 		f:Hide()
 	end)
 
@@ -227,6 +233,9 @@ local function CreateCopyDialog()
 	selectAllBtn:SetPoint("RIGHT", closeAction, "LEFT", -6, 0)
 	selectAllBtn:SetText(L.UI_SELECT_ALL)
 	selectAllBtn:SetScript("OnClick", function()
+		if ns.UIFormat and ns.UIFormat.PlaySound then
+			ns.UIFormat.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+		end
 		FocusAndSelectAll()
 	end)
 

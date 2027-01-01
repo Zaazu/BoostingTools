@@ -48,9 +48,9 @@ local previewMode = false
 local lastFilteredTrades = {}
 local lastAccounting = nil
 
-local function PlayClickSound()
-	if type(PlaySound) == "function" and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
-		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+local function PlayClickSound(isOff)
+	if UIFormat and UIFormat.PlaySound then
+		UIFormat.PlaySound(isOff and "IG_MAINMENU_OPTION_CHECKBOX_OFF" or "IG_MAINMENU_OPTION_CHECKBOX_ON")
 	end
 end
 
@@ -927,7 +927,7 @@ local function CreateTradePanel()
 	collapseIcon:SetAtlas("common-dropdown-icon-back", true)
 	collapseBtn.Icon = collapseIcon
 	collapseBtn:SetScript("OnClick", function()
-		PlayClickSound()
+		PlayClickSound(true)
 		local settings = GetPanelSettings()
 		settings.collapsed = true
 		GameTooltip:Hide()
@@ -950,6 +950,7 @@ local function CreateTradePanel()
 		or "|A:common-search-magnifyingglass:11:11:0:0:242:214:132|a"
 	fullLogBtn:SetText(fullLogIcon .. " " .. L.UI_TP_FULL_LOG)
 	fullLogBtn:SetScript("OnClick", function()
+		PlayClickSound(false)
 		if ns.LogWindow and type(ns.LogWindow.OpenFiltered) == "function" then
 			ns.LogWindow:OpenFiltered("trade", activeTargetName)
 		elseif ns.LogWindow and type(ns.LogWindow.Show) == "function" then
@@ -1113,9 +1114,9 @@ local function CreateTradePanel()
 	local chkChar = CreateMiniCheckbox(filterRow, L.UI_TP_THIS_CHAR)
 	chkChar:SetPoint("LEFT", filterRow, "LEFT", 0, 0)
 	chkChar:SetScript("OnClick", function()
-		PlayClickSound()
 		local settings = GetPanelSettings()
 		settings.thisCharOnly = not settings.thisCharOnly
+		PlayClickSound(not settings.thisCharOnly)
 		TradePanel:Refresh()
 	end)
 	f.ChkChar = chkChar
@@ -1124,9 +1125,9 @@ local function CreateTradePanel()
 	chkDone:SetPoint("LEFT", chkChar, "RIGHT", 10, 0)
 	chkDone.tooltipText = L.UI_TP_DONE_ONLY_TOOLTIP
 	chkDone:SetScript("OnClick", function()
-		PlayClickSound()
 		local settings = GetPanelSettings()
 		settings.completedOnly = not settings.completedOnly
+		PlayClickSound(not settings.completedOnly)
 		TradePanel:Refresh()
 	end)
 	f.ChkDone = chkDone
@@ -1231,9 +1232,9 @@ local function CreateTradePanel()
 	chkLog:SetPoint("LEFT", footerControls, "LEFT", 6, 0)
 	chkLog.tooltipText = L.UI_TP_BAR_LOG_TRADE_TOOLTIP
 	chkLog:SetScript("OnClick", function()
-		PlayClickSound()
 		local ts = ns.DB:GetTradeSettings()
 		ts.enabled = not ts.enabled
+		PlayClickSound(not ts.enabled)
 		ns.Events:Trigger("SETTINGS_CHANGED", "trade.enabled", ts.enabled)
 		TradePanel:RefreshControlsBar()
 	end)
@@ -1272,9 +1273,9 @@ local function CreateTradePanel()
 	chkAnnounce:SetPoint("RIGHT", channelDropdown, "LEFT", -6, 0)
 	chkAnnounce.tooltipText = L.UI_TP_BAR_ANNOUNCE_TOOLTIP
 	chkAnnounce:SetScript("OnClick", function()
-		PlayClickSound()
 		local ts = ns.DB:GetTradeSettings()
 		ts.announceEnabled = not ts.announceEnabled
+		PlayClickSound(not ts.announceEnabled)
 		ns.Events:Trigger("SETTINGS_CHANGED", "trade.announceEnabled", ts.announceEnabled)
 		TradePanel:RefreshControlsBar()
 	end)
