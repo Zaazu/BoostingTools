@@ -6,8 +6,13 @@ ns.TradePanel = TradePanel
 local UIFormat = ns.UIFormat
 local Compat = ns.Compat
 
-local PANEL_WIDTH = 356
-local COLLAPSED_WIDTH = 38
+local TRADE_OFFSET_X = -5 -- aligns DefaultPanelTemplate left border (x=-8) with TradeFrame PortraitFrameTemplate (x=-13)
+local TRADE_AREA_WIDTH = 349 -- 344 (TradeFrame) - TRADE_OFFSET_X
+local HISTORY_PANE_WIDTH = 356
+local RAIL_PANE_WIDTH = 40
+local FOOTER_HEIGHT = 34
+local EXPANDED_TOTAL_WIDTH = TRADE_AREA_WIDTH + HISTORY_PANE_WIDTH
+local COLLAPSED_TOTAL_WIDTH = TRADE_AREA_WIDTH + RAIL_PANE_WIDTH
 local SCROLL_WIDTH = 304
 local CARD_WIDTH = 298
 local CARD_GAP = 6
@@ -16,6 +21,16 @@ local MINI_SLOT_GAP = 5
 local RECENT_ALERT_WINDOW = 1800 -- 30 minutes
 local MAX_RENDERED_CARDS = 60
 
+local LOWER_STRATA = {
+	TOOLTIP = "FULLSCREEN_DIALOG",
+	FULLSCREEN_DIALOG = "FULLSCREEN",
+	FULLSCREEN = "DIALOG",
+	DIALOG = "HIGH",
+	HIGH = "MEDIUM",
+	MEDIUM = "LOW",
+	LOW = "BACKGROUND",
+}
+
 local TIMEFRAME_SECONDS = {
 	["24h"] = 86400,
 	["7d"] = 86400 * 7,
@@ -23,8 +38,6 @@ local TIMEFRAME_SECONDS = {
 }
 
 local panelFrame = nil
-local railFrame = nil
-local controlsBar = nil
 local eventFrame = nil
 local tradeHookInstalled = false
 
@@ -828,12 +841,13 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 	return totalH
 end
 
-local function DockFrameToTrade(frame, width, offsetX)
+local function DockUnifiedPanel(frame, totalWidth)
 	if not frame then
 		return
 	end
 	if previewMode and not (TradeFrame and TradeFrame:IsShown()) then
-		frame:SetSize(width, 446)
+		frame:SetFrameStrata("LOW")
+		frame:SetSize(totalWidth, 446 + FOOTER_HEIGHT)
 		frame:ClearAllPoints()
 		frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 		return
@@ -841,21 +855,13 @@ local function DockFrameToTrade(frame, width, offsetX)
 	if not TradeFrame then
 		return
 	end
-	frame:SetWidth(width)
 
-	local gap = offsetX or 2
-	local uiRight = UIParent:GetRight() or 1280
-	local tradeRight = TradeFrame:GetRight() or 0
-	local dockRight = (uiRight - tradeRight) >= (width + gap + 4)
-
+	local tradeStrata = TradeFrame:GetFrameStrata() or "MEDIUM"
+	frame:SetFrameStrata(LOWER_STRATA[tradeStrata] or "LOW")
+	frame:SetWidth(totalWidth)
 	frame:ClearAllPoints()
-	if dockRight then
-		frame:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", gap, 0)
-		frame:SetPoint("BOTTOMLEFT", TradeFrame, "BOTTOMRIGHT", gap, 0)
-	else
-		frame:SetPoint("TOPRIGHT", TradeFrame, "TOPLEFT", -gap, 0)
-		frame:SetPoint("BOTTOMRIGHT", TradeFrame, "BOTTOMLEFT", -gap, 0)
-	end
+	frame:SetPoint("TOPLEFT", TradeFrame, "TOPLEFT", TRADE_OFFSET_X, 0)
+	frame:SetPoint("BOTTOMLEFT", TradeFrame, "BOTTOMLEFT", TRADE_OFFSET_X, -FOOTER_HEIGHT)
 end
 
 local function GetChannelLabel(channelKey)
@@ -866,280 +872,19 @@ local function GetChannelLabel(channelKey)
 	return L.UI_TP_CHANNEL_GROUP
 end
 
-local function ApplySimpleMetalChrome(frame)
-	local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-	bg:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
-	bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
-	bg:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
-	bg:SetHorizTile(true)
-	bg:SetVertTile(true)
-
-	local border = CreateFrame("Frame", nil, frame)
-	border:SetAllPoints(frame)
-	border:SetFrameLevel(frame:GetFrameLevel() + 1)
-	if NineSliceUtil and type(NineSliceUtil.ApplyLayoutByName) == "function" then
-		NineSliceUtil.ApplyLayoutByName(border, "SimplePanelTemplate")
-	end
-
-	-- UI-Frame-SimpleMetal-CornerTopLeft has long straight stems (~64x64) that protrude
-	-- past compact frames (34px-tall bar or 38px-wide rail). Crop the inner stem ends
-	-- of the four corners to meet cleanly at the midpoint (same pattern as
-	-- NineSliceUtil.UpdateCornerCropping) and hide edges when corners cover the span.
-	local cornerInfo = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("UI-Frame-SimpleMetal-CornerTopLeft")
-	local cornerTexture = cornerInfo and (cornerInfo.file or cornerInfo.filename)
-
-	local function CropCorner(piece, cornerW, cornerH, mirrorH, mirrorV)
-		if not piece or not cornerInfo or not cornerTexture then
-			return
-		end
-		local aw = cornerInfo.width or 0
-		local ah = cornerInfo.height or 0
-		if aw <= 0 or ah <= 0 then
-			return
-		end
-
-		local fracW = math.max(0.01, math.min(1, cornerW / aw))
-		local fracH = math.max(0.01, math.min(1, cornerH / ah))
-		local u0 = cornerInfo.leftTexCoord
-		local u1 = u0 + fracW * (cornerInfo.rightTexCoord - u0)
-		local v0 = cornerInfo.topTexCoord
-		local v1 = v0 + fracH * (cornerInfo.bottomTexCoord - v0)
-
-		piece:SetHorizTile(false)
-		piece:SetVertTile(false)
-		piece:SetTexture(cornerTexture)
-		if mirrorH then
-			u0, u1 = u1, u0
-		end
-		if mirrorV then
-			v0, v1 = v1, v0
-		end
-		piece:SetTexCoord(u0, u1, v0, v1)
-		piece:SetSize(cornerW, cornerH)
-	end
-
-	local function UpdateChromeLayout(_, width, height)
-		local w = width or frame:GetWidth() or 0
-		local h = height or frame:GetHeight() or 0
-		if w <= 0 or h <= 0 or not cornerInfo or not cornerTexture then
-			return
-		end
-
-		local aw = cornerInfo.width or 0
-		local ah = cornerInfo.height or 0
-		if aw <= 0 or ah <= 0 then
-			return
-		end
-
-		-- SimplePanelTemplate corner offsets: left=-5, right=+2 (totalW = w+7), top=0, bottom=-3 (totalH = h+3)
-		local totalW = w + 7
-		local totalH = h + 3
-		local cornerW = math.min(aw, totalW * 0.5)
-		local cornerH = math.min(ah, totalH * 0.5)
-
-		CropCorner(border.TopLeftCorner, cornerW, cornerH, false, false)
-		CropCorner(border.TopRightCorner, cornerW, cornerH, true, false)
-		CropCorner(border.BottomLeftCorner, cornerW, cornerH, false, true)
-		CropCorner(border.BottomRightCorner, cornerW, cornerH, true, true)
-
-		local showHorizEdges = totalW > (aw * 2)
-		local showVertEdges = totalH > (ah * 2)
-		if border.TopEdge then border.TopEdge:SetShown(showHorizEdges) end
-		if border.BottomEdge then border.BottomEdge:SetShown(showHorizEdges) end
-		if border.LeftEdge then border.LeftEdge:SetShown(showVertEdges) end
-		if border.RightEdge then border.RightEdge:SetShown(showVertEdges) end
-	end
-
-	frame:HookScript("OnSizeChanged", UpdateChromeLayout)
-	frame:HookScript("OnShow", function()
-		UpdateChromeLayout(frame)
-	end)
-	UpdateChromeLayout(frame)
-
-	local contentLayer = CreateFrame("Frame", nil, frame)
-	contentLayer:SetAllPoints(frame)
-	contentLayer:SetFrameLevel(frame:GetFrameLevel() + 5)
-	return contentLayer
-end
-
-local function CreateControlsBar()
-	if controlsBar then
-		return controlsBar
-	end
-
-	local L = ns.L
-	local bar = CreateFrame("Frame", "BoostingToolsTradeControlsBar", UIParent)
-	bar:SetHeight(34)
-	bar:SetFrameStrata("HIGH")
-	bar:EnableMouse(true)
-	bar:SetClampedToScreen(true)
-	bar:Hide()
-
-	local contentLayer = ApplySimpleMetalChrome(bar)
-
-	local chkLog = CreateMiniCheckbox(contentLayer, L.UI_TP_BAR_LOG_TRADE)
-	chkLog:SetPoint("LEFT", contentLayer, "LEFT", 10, 0)
-	chkLog.tooltipText = L.UI_TP_BAR_LOG_TRADE_TOOLTIP
-	chkLog:SetScript("OnClick", function()
-		PlayClickSound()
-		local ts = ns.DB:GetTradeSettings()
-		ts.enabled = not ts.enabled
-		ns.Events:Trigger("SETTINGS_CHANGED", "trade.enabled", ts.enabled)
-		TradePanel:RefreshControlsBar()
-	end)
-	bar.ChkLog = chkLog
-
-	local channelDropdown = CreateFrame("DropdownButton", nil, contentLayer, "WowStyle1DropdownTemplate")
-	channelDropdown:SetSize(88, 20)
-	channelDropdown:SetPoint("RIGHT", contentLayer, "RIGHT", -8, 0)
-	channelDropdown:OverrideText(GetChannelLabel(ns.DB:GetTradeSettings().announceChannel))
-	channelDropdown:SetupMenu(function(_, rootDescription)
-		local channels = {
-			{ key = "group", label = L.UI_TP_CHANNEL_GROUP },
-			{ key = "whisper", label = L.UI_TP_CHANNEL_WHISPER },
-		}
-		for i = 1, #channels do
-			local ch = channels[i]
-			rootDescription:CreateRadio(
-				ch.label,
-				function()
-					return ns.DB:GetTradeSettings().announceChannel == ch.key
-				end,
-				function()
-					local ts = ns.DB:GetTradeSettings()
-					ts.announceChannel = ch.key
-					ts.announceEnabled = true
-					TradePanel:RefreshControlsBar()
-				end
-			)
-		end
-	end)
-	bar.ChannelDropdown = channelDropdown
-
-	local chkAnnounce = CreateMiniCheckbox(contentLayer, L.UI_TP_BAR_ANNOUNCE_IN)
-	chkAnnounce:SetPoint("RIGHT", channelDropdown, "LEFT", -6, 0)
-	chkAnnounce.tooltipText = L.UI_TP_BAR_ANNOUNCE_TOOLTIP
-	chkAnnounce:SetScript("OnClick", function()
-		PlayClickSound()
-		local ts = ns.DB:GetTradeSettings()
-		ts.announceEnabled = not ts.announceEnabled
-		TradePanel:RefreshControlsBar()
-	end)
-	bar.ChkAnnounce = chkAnnounce
-
-	bar:SetScript("OnHide", function()
-		GameTooltip:Hide()
-	end)
-
-	controlsBar = bar
-	return bar
-end
-
 function TradePanel:RefreshControlsBar()
-	if not (TradeFrame and TradeFrame:IsShown()) then
-		if controlsBar then
-			controlsBar:Hide()
-		end
+	if not panelFrame or not panelFrame.ChkLog then
 		return
 	end
 
 	local ts = ns.DB:GetTradeSettings()
-	if not previewMode and not ts.showQuickPanel then
-		if controlsBar then
-			controlsBar:Hide()
-		end
-		return
-	end
-
-	local bar = CreateControlsBar()
-	bar:ClearAllPoints()
-	bar:SetPoint("TOPLEFT", TradeFrame, "BOTTOMLEFT", 6, -1)
-	bar:SetPoint("TOPRIGHT", TradeFrame, "BOTTOMRIGHT", -2, -1)
-
 	local logEnabled = ts.enabled == true
-	bar.ChkLog:SetCheckedState(logEnabled)
-	bar.ChkAnnounce:SetCheckedState(ts.announceEnabled == true)
-	bar.ChkAnnounce:SetDisabledState(not logEnabled)
-	bar.ChannelDropdown:OverrideText(GetChannelLabel(ts.announceChannel))
-	bar.ChannelDropdown:SetEnabled(logEnabled)
-	bar.ChannelDropdown:SetAlpha(not logEnabled and 0.5 or (ts.announceEnabled and 1.0 or 0.72))
-	bar:Show()
-end
-
-local function CreateCollapsedRail()
-	if railFrame then
-		return railFrame
-	end
-
-	local L = ns.L
-	local rail = CreateFrame("Button", "BoostingToolsTradeHistoryRail", UIParent)
-	rail:SetSize(COLLAPSED_WIDTH, 446)
-	rail:SetFrameStrata("HIGH")
-	rail:EnableMouse(true)
-	rail:SetClampedToScreen(true)
-	rail:Hide()
-
-	local contentLayer = ApplySimpleMetalChrome(rail)
-
-	local expandBtn = CreateFrame("Button", nil, contentLayer, "UIPanelButtonTemplate")
-	expandBtn:SetSize(24, 22)
-	expandBtn:SetPoint("TOP", contentLayer, "TOP", 0, -7)
-	local expandIcon = expandBtn:CreateTexture(nil, "OVERLAY")
-	expandIcon:SetPoint("CENTER", expandBtn, "CENTER", 1, 0)
-	expandIcon:SetAtlas("common-dropdown-icon-next", true)
-	expandBtn:SetScript("OnClick", function()
-		PlayClickSound()
-		local settings = GetPanelSettings()
-		settings.collapsed = false
-		GameTooltip:Hide()
-		TradePanel:Refresh()
-	end)
-
-	local railIcon = contentLayer:CreateTexture(nil, "ARTWORK")
-	railIcon:SetAtlas("uitools-icon-refresh", false)
-	railIcon:SetSize(18, 18)
-	railIcon:SetPoint("CENTER", contentLayer, "CENTER", 0, 8)
-
-	local railBadge = CreateFrame("Frame", nil, contentLayer, "BackdropTemplate")
-	railBadge:SetSize(26, 20)
-	railBadge:SetPoint("BOTTOM", contentLayer, "BOTTOM", 0, 9)
-	railBadge:SetBackdrop({
-		bgFile = "Interface\\Buttons\\WHITE8x8",
-		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-		edgeSize = 8,
-		insets = { left = 2, right = 2, top = 2, bottom = 2 },
-	})
-	railBadge:SetBackdropColor(0.10, 0.11, 0.14, 0.92)
-	railBadge:SetBackdropBorderColor(0.48, 0.44, 0.36, 0.95)
-
-	local railCount = railBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	railCount:SetPoint("CENTER", railBadge, "CENTER", 0, 0)
-	railCount:SetTextColor(1, 0.82, 0)
-	rail.CountText = railCount
-
-	local function OnExpandRailEnter(owner)
-		local count = rail.totalTargetCount or 0
-		GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-		GameTooltip:SetText(string.format(L.UI_TP_EXPAND_TOOLTIP, count, PluralTradeWord(count)))
-		GameTooltip:Show()
-	end
-	rail:SetScript("OnEnter", OnExpandRailEnter)
-	rail:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	rail:SetScript("OnClick", function()
-		PlayClickSound()
-		local settings = GetPanelSettings()
-		settings.collapsed = false
-		GameTooltip:Hide()
-		TradePanel:Refresh()
-	end)
-	expandBtn:SetScript("OnEnter", OnExpandRailEnter)
-	expandBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	rail:SetScript("OnHide", function()
-		GameTooltip:Hide()
-	end)
-
-	railFrame = rail
-	return rail
+	panelFrame.ChkLog:SetCheckedState(logEnabled)
+	panelFrame.ChkAnnounce:SetCheckedState(ts.announceEnabled == true)
+	panelFrame.ChkAnnounce:SetDisabledState(not logEnabled)
+	panelFrame.ChannelDropdown:OverrideText(GetChannelLabel(ts.announceChannel))
+	panelFrame.ChannelDropdown:SetEnabled(logEnabled)
+	panelFrame.ChannelDropdown:SetAlpha(not logEnabled and 0.5 or (ts.announceEnabled and 1.0 or 0.72))
 end
 
 local function CreateTradePanel()
@@ -1147,12 +892,11 @@ local function CreateTradePanel()
 		return panelFrame
 	end
 
-	CreateCollapsedRail()
-
 	local L = ns.L
 	local f = CreateFrame("Frame", "BoostingToolsTradeHistoryPanel", UIParent, "DefaultPanelTemplate")
-	f:SetSize(PANEL_WIDTH, 446)
-	f:SetFrameStrata("HIGH")
+	f:SetSize(EXPANDED_TOTAL_WIDTH, 446 + FOOTER_HEIGHT)
+	f:SetFrameStrata("LOW")
+	f:SetFrameLevel(100)
 	f:EnableMouse(true)
 	f:SetClampedToScreen(true)
 	f:Hide()
@@ -1162,15 +906,18 @@ local function CreateTradePanel()
 			and CreateAtlasMarkup("uitools-icon-refresh", 14, 14, 0, 0)
 			or "|A:uitools-icon-refresh:14:14:0:0|a"
 		f.TitleContainer.TitleText:ClearAllPoints()
-		f.TitleContainer.TitleText:SetPoint("LEFT", f.TitleContainer, "LEFT", 8, 0)
+		f.TitleContainer.TitleText:SetPoint("LEFT", f.TitleContainer, "LEFT", TRADE_AREA_WIDTH + 10, 0)
 		f.TitleContainer.TitleText:SetPoint("RIGHT", f.TitleContainer, "RIGHT", -108, 0)
 		f.TitleContainer.TitleText:SetJustifyH("LEFT")
 		f.TitleContainer.TitleText:SetText(titleIcon .. " " .. L.UI_TP_TITLE)
 	end
 
-	local headerLevel = f:GetFrameLevel() + 510
+	local nineSliceLevel = (f.NineSlice and type(f.NineSlice.GetFrameLevel) == "function")
+		and f.NineSlice:GetFrameLevel()
+		or (f:GetFrameLevel() + 500)
+	local headerLevel = math.max(f:GetFrameLevel() + 510, nineSliceLevel + 10)
 
-	-- Header Action Buttons (above DefaultPanelTemplate NineSlice at level 500)
+	-- Header Action Buttons (above DefaultPanelTemplate NineSlice)
 	local collapseBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
 	collapseBtn:SetSize(22, 20)
 	collapseBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -3)
@@ -1217,10 +964,78 @@ local function CreateTradePanel()
 	fullLogBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	f.FullLogBtn = fullLogBtn
 
-	-- Expanded Content Container
+	local function OnExpandRailEnter(owner)
+		local count = f.totalTargetCount or 0
+		GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+		GameTooltip:SetText(string.format(L.UI_TP_EXPAND_TOOLTIP, count, PluralTradeWord(count)))
+		GameTooltip:Show()
+	end
+
+	local function ExpandFromRail()
+		PlayClickSound()
+		local settings = GetPanelSettings()
+		settings.collapsed = false
+		GameTooltip:Hide()
+		TradePanel:Refresh()
+	end
+
+	-- Collapsed Title-Bar Expand Button (same slot as CollapseBtn when collapsed)
+	local expandBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+	expandBtn:SetSize(22, 20)
+	expandBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -3)
+	expandBtn:SetFrameLevel(headerLevel)
+	expandBtn:Hide()
+	local expandIcon = expandBtn:CreateTexture(nil, "OVERLAY")
+	expandIcon:SetPoint("CENTER", expandBtn, "CENTER", 1, 0)
+	expandIcon:SetAtlas("common-dropdown-icon-next", true)
+	expandBtn:SetScript("OnClick", ExpandFromRail)
+	expandBtn:SetScript("OnEnter", OnExpandRailEnter)
+	expandBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	f.ExpandBtn = expandBtn
+
+	-- Collapsed Right-Side Rail Area (x = TRADE_AREA_WIDTH .. end, down into Footer)
+	local rail = CreateFrame("Button", nil, f)
+	rail:SetPoint("TOPLEFT", f, "TOPLEFT", TRADE_AREA_WIDTH, -24)
+	rail:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 4)
+	rail:SetFrameLevel(f:GetFrameLevel() + 6)
+	rail:Hide()
+
+	local railIcon = rail:CreateTexture(nil, "ARTWORK")
+	railIcon:SetAtlas("uitools-icon-refresh", false)
+	railIcon:SetSize(18, 18)
+	railIcon:SetPoint("CENTER", rail, "CENTER", 0, 26)
+
+	local railFooterSep = rail:CreateTexture(nil, "ARTWORK")
+	railFooterSep:SetSize(1, 18)
+	railFooterSep:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 1, 6)
+	railFooterSep:SetColorTexture(0.38, 0.34, 0.26, 0.55)
+
+	local railBadge = CreateFrame("Frame", nil, rail, "BackdropTemplate")
+	railBadge:SetSize(26, 20)
+	railBadge:SetPoint("BOTTOM", rail, "BOTTOM", 0, 5)
+	railBadge:SetBackdrop({
+		bgFile = "Interface\\Buttons\\WHITE8x8",
+		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		edgeSize = 8,
+		insets = { left = 2, right = 2, top = 2, bottom = 2 },
+	})
+	railBadge:SetBackdropColor(0.10, 0.11, 0.14, 0.92)
+	railBadge:SetBackdropBorderColor(0.48, 0.44, 0.36, 0.95)
+
+	local railCount = railBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	railCount:SetPoint("CENTER", railBadge, "CENTER", 0, 0)
+	railCount:SetTextColor(1, 0.82, 0)
+	f.RailCountText = railCount
+
+	rail:SetScript("OnEnter", OnExpandRailEnter)
+	rail:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	rail:SetScript("OnClick", ExpandFromRail)
+	f.CollapsedRail = rail
+
+	-- Expanded Content Container (right of TradeFrame, above Footer)
 	local body = CreateFrame("Frame", nil, f)
-	body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -24)
-	body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	body:SetPoint("TOPLEFT", f, "TOPLEFT", TRADE_AREA_WIDTH, -24)
+	body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, FOOTER_HEIGHT)
 	f.ExpandedBody = body
 
 	-- Top Summary & Quick Filters Area
@@ -1334,7 +1149,7 @@ local function CreateTradePanel()
 	-- Scrollable Trade Card Inset
 	local inset = CreateFrame("Frame", nil, body, "InsetFrameTemplate")
 	inset:SetPoint("TOPLEFT", topArea, "BOTTOMLEFT", -2, -6)
-	inset:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -10, 32)
+	inset:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -10, 4)
 	f.Inset = inset
 
 	local scrollFrame = CreateFrame("ScrollFrame", nil, inset)
@@ -1391,20 +1206,96 @@ local function CreateTradePanel()
 	empty.ShowAllBtn = showAllBtn
 	f.EmptyState = empty
 
-	-- Sticky Accounting Footer
-	local footer = CreateFrame("Frame", nil, body)
-	footer:SetHeight(24)
-	footer:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 12, 5)
-	footer:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -12, 5)
+	-- Unified Bottom Footer (spans TradeFrame controls on left + History accounting on right)
+	local footer = CreateFrame("Frame", nil, f)
+	footer:SetHeight(FOOTER_HEIGHT - 4)
+	footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 6, 4)
+	footer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 4)
+	footer:SetFrameLevel(f:GetFrameLevel() + 5)
+	f.Footer = footer
 
-	local countText = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	countText:SetPoint("LEFT", footer, "LEFT", 0, 0)
+	local footerTopRule = footer:CreateTexture(nil, "ARTWORK")
+	footerTopRule:SetHeight(1)
+	footerTopRule:SetPoint("TOPLEFT", footer, "TOPLEFT", TRADE_AREA_WIDTH - 4, 2)
+	footerTopRule:SetPoint("TOPRIGHT", footer, "TOPRIGHT", -4, 2)
+	footerTopRule:SetColorTexture(0.36, 0.32, 0.25, 0.50)
+	f.FooterTopRule = footerTopRule
+
+	-- Left Half of Footer: Trade Controls (fixed width under TradeFrame so collapse/expand never shifts them)
+	local footerControls = CreateFrame("Frame", nil, footer)
+	footerControls:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, 0)
+	footerControls:SetPoint("BOTTOMLEFT", footer, "BOTTOMLEFT", 0, 0)
+	footerControls:SetWidth(TRADE_AREA_WIDTH - 7)
+
+	local chkLog = CreateMiniCheckbox(footerControls, L.UI_TP_BAR_LOG_TRADE)
+	chkLog:SetPoint("LEFT", footerControls, "LEFT", 6, 0)
+	chkLog.tooltipText = L.UI_TP_BAR_LOG_TRADE_TOOLTIP
+	chkLog:SetScript("OnClick", function()
+		PlayClickSound()
+		local ts = ns.DB:GetTradeSettings()
+		ts.enabled = not ts.enabled
+		ns.Events:Trigger("SETTINGS_CHANGED", "trade.enabled", ts.enabled)
+		TradePanel:RefreshControlsBar()
+	end)
+	f.ChkLog = chkLog
+
+	local channelDropdown = CreateFrame("DropdownButton", nil, footerControls, "WowStyle1DropdownTemplate")
+	channelDropdown:SetSize(88, 22)
+	channelDropdown:SetPoint("RIGHT", footerControls, "RIGHT", -4, 0)
+	channelDropdown:OverrideText(GetChannelLabel(ns.DB:GetTradeSettings().announceChannel))
+	channelDropdown:SetupMenu(function(_, rootDescription)
+		local channels = {
+			{ key = "group", label = L.UI_TP_CHANNEL_GROUP },
+			{ key = "whisper", label = L.UI_TP_CHANNEL_WHISPER },
+		}
+		for i = 1, #channels do
+			local ch = channels[i]
+			rootDescription:CreateRadio(
+				ch.label,
+				function()
+					return ns.DB:GetTradeSettings().announceChannel == ch.key
+				end,
+				function()
+					local ts = ns.DB:GetTradeSettings()
+					ts.announceChannel = ch.key
+					ts.announceEnabled = true
+					TradePanel:RefreshControlsBar()
+				end
+			)
+		end
+	end)
+	f.ChannelDropdown = channelDropdown
+
+	local chkAnnounce = CreateMiniCheckbox(footerControls, L.UI_TP_BAR_ANNOUNCE_IN)
+	chkAnnounce:SetPoint("RIGHT", channelDropdown, "LEFT", -6, 0)
+	chkAnnounce.tooltipText = L.UI_TP_BAR_ANNOUNCE_TOOLTIP
+	chkAnnounce:SetScript("OnClick", function()
+		PlayClickSound()
+		local ts = ns.DB:GetTradeSettings()
+		ts.announceEnabled = not ts.announceEnabled
+		TradePanel:RefreshControlsBar()
+	end)
+	f.ChkAnnounce = chkAnnounce
+
+	-- Right Half of Footer: Trade History Count & Accounting (shown when expanded)
+	local footerSummary = CreateFrame("Frame", nil, footer)
+	footerSummary:SetPoint("TOPLEFT", footerControls, "TOPRIGHT", 6, 0)
+	footerSummary:SetPoint("BOTTOMRIGHT", footer, "BOTTOMRIGHT", -4, 0)
+	f.FooterSummary = footerSummary
+
+	local footerSep = footerSummary:CreateTexture(nil, "ARTWORK")
+	footerSep:SetSize(1, 18)
+	footerSep:SetPoint("LEFT", footerSummary, "LEFT", 0, 0)
+	footerSep:SetColorTexture(0.38, 0.34, 0.26, 0.55)
+
+	local countText = footerSummary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	countText:SetPoint("LEFT", footerSummary, "LEFT", 10, 0)
 	countText:SetTextColor(0.62, 0.64, 0.69)
 	f.FooterCount = countText
 
-	local goldToggle = CreateFrame("Button", nil, footer, "BackdropTemplate")
+	local goldToggle = CreateFrame("Button", nil, footerSummary, "BackdropTemplate")
 	goldToggle:SetHeight(20)
-	goldToggle:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
+	goldToggle:SetPoint("RIGHT", footerSummary, "RIGHT", -2, 0)
 	goldToggle:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
 		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -1469,7 +1360,7 @@ local function UpdateFooterGold(stats)
 end
 
 local function IsPanelActive()
-	return (panelFrame and panelFrame:IsShown()) or (railFrame and railFrame:IsShown())
+	return panelFrame ~= nil and panelFrame:IsShown()
 end
 
 function TradePanel:Refresh(animateSegments)
@@ -1482,7 +1373,6 @@ function TradePanel:Refresh(animateSegments)
 
 	local L = ns.L
 	local f = panelFrame
-	local rail = CreateCollapsedRail()
 	local settings = GetPanelSettings()
 	local isCollapsed = settings.collapsed == true
 
@@ -1492,18 +1382,36 @@ function TradePanel:Refresh(animateSegments)
 
 	self:RefreshControlsBar()
 
-	rail.totalTargetCount = #allForTarget
-	rail.CountText:SetText(tostring(#allForTarget))
+	f.totalTargetCount = #allForTarget
+	f.RailCountText:SetText(tostring(#allForTarget))
 
 	if isCollapsed then
-		f:Hide()
-		DockFrameToTrade(rail, COLLAPSED_WIDTH, 6)
-		rail:Show()
+		if f.TitleContainer and f.TitleContainer.TitleText then
+			f.TitleContainer.TitleText:Hide()
+		end
+		f.CollapseBtn:Hide()
+		f.FullLogBtn:Hide()
+		f.ExpandedBody:Hide()
+		f.FooterSummary:Hide()
+		f.FooterTopRule:Hide()
+		f.ExpandBtn:Show()
+		f.CollapsedRail:Show()
+		DockUnifiedPanel(f, COLLAPSED_TOTAL_WIDTH)
+		f:Show()
 		return
 	end
 
-	rail:Hide()
-	DockFrameToTrade(f, PANEL_WIDTH, 2)
+	if f.TitleContainer and f.TitleContainer.TitleText then
+		f.TitleContainer.TitleText:Show()
+	end
+	f.ExpandBtn:Hide()
+	f.CollapsedRail:Hide()
+	f.CollapseBtn:Show()
+	f.FullLogBtn:Show()
+	f.ExpandedBody:Show()
+	f.FooterSummary:Show()
+	f.FooterTopRule:Show()
+	DockUnifiedPanel(f, EXPANDED_TOTAL_WIDTH)
 	f:Show()
 
 	-- Target Identity & Recency Pill
@@ -1686,12 +1594,6 @@ function TradePanel:Hide()
 	if panelFrame then
 		panelFrame:Hide()
 	end
-	if railFrame then
-		railFrame:Hide()
-	end
-	if controlsBar then
-		controlsBar:Hide()
-	end
 	expandedTradeId = nil
 end
 
@@ -1760,7 +1662,7 @@ function TradePanel:Initialize()
 				TradePanel:Hide()
 			end
 		elseif key == "trade.enabled" then
-			if controlsBar and controlsBar:IsShown() then
+			if IsPanelActive() then
 				TradePanel:RefreshControlsBar()
 			end
 		end
