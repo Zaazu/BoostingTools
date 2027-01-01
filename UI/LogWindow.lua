@@ -1191,10 +1191,102 @@ local function CreateMainWindow()
 		f.TitleContainer.TitleText:SetText(L.ADDON_NAME)
 	end
 
-	if type(f.SetPortraitToAsset) == "function" then
-		f:SetPortraitToAsset("Interface\\Icons\\INV_Misc_Coin_02")
-	elseif f.PortraitContainer and f.PortraitContainer.portrait then
-		f.PortraitContainer.portrait:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
+	local defaultPortrait = "Interface\\Icons\\INV_Misc_Coin_02"
+	local easterEggPortrait = "Interface\\AddOns\\" .. (ns.addonName or "BoostingTools") .. "\\Media\\Zaazu.tga"
+	local easterEggSoundHandle = nil
+	local easterEggFallbackTimer = nil
+	local easterEggClickCount = 0
+	local easterEggLastClick = 0
+	local EASTER_EGG_CLICKS_REQUIRED = 5
+	local EASTER_EGG_CLICK_WINDOW = 3.0
+
+	local function ApplyPortraitTexture(texturePath)
+		if type(f.SetPortraitToAsset) == "function" then
+			f:SetPortraitToAsset(texturePath)
+		elseif f.PortraitContainer and f.PortraitContainer.portrait then
+			f.PortraitContainer.portrait:SetTexture(texturePath)
+		end
+	end
+
+	ApplyPortraitTexture(defaultPortrait)
+
+	if f.PortraitContainer then
+		local portraitBtn = CreateFrame("Button", nil, f)
+		portraitBtn:SetSize(58, 58)
+		portraitBtn:SetPoint("CENTER", f.PortraitContainer.portrait or f.PortraitContainer, "CENTER", 0, 0)
+		portraitBtn:SetFrameLevel(f:GetFrameLevel() + 520)
+		portraitBtn:RegisterForClicks("LeftButtonUp")
+		portraitBtn:RegisterForDrag("LeftButton")
+		portraitBtn:SetScript("OnDragStart", function()
+			ns.FilterPopover:Hide()
+			f:StartMoving()
+		end)
+		portraitBtn:SetScript("OnDragStop", function()
+			f:StopMovingOrSizing()
+			SaveWindowGeometry()
+			ns.DetailPopout:UpdateDockMode()
+		end)
+
+		local function ResetEasterEggPortrait()
+			if easterEggFallbackTimer and type(easterEggFallbackTimer.Cancel) == "function" then
+				easterEggFallbackTimer:Cancel()
+			end
+			easterEggFallbackTimer = nil
+			easterEggSoundHandle = nil
+			easterEggClickCount = 0
+			easterEggLastClick = 0
+			portraitBtn:UnregisterEvent("SOUNDKIT_FINISHED")
+			ApplyPortraitTexture(defaultPortrait)
+		end
+
+		portraitBtn:SetScript("OnEvent", function(_, event, finishedHandle)
+			if event == "SOUNDKIT_FINISHED" and easterEggSoundHandle and finishedHandle == easterEggSoundHandle then
+				ResetEasterEggPortrait()
+			end
+		end)
+
+		portraitBtn:SetScript("OnClick", function()
+			if easterEggSoundHandle or easterEggFallbackTimer then
+				return
+			end
+
+			local now = type(GetTime) == "function" and GetTime() or time()
+			if (now - easterEggLastClick) > EASTER_EGG_CLICK_WINDOW then
+				easterEggClickCount = 0
+			end
+			easterEggClickCount = easterEggClickCount + 1
+			easterEggLastClick = now
+
+			if easterEggClickCount < EASTER_EGG_CLICKS_REQUIRED then
+				return
+			end
+			easterEggClickCount = 0
+
+			ApplyPortraitTexture(easterEggPortrait)
+
+			local willPlay, soundHandle = false, nil
+			if type(PlaySound) == "function" then
+				local ok, played, handle = pcall(PlaySound, 144100, "Master", true, true)
+				if ok then
+					willPlay, soundHandle = played, handle
+				end
+			end
+
+			if willPlay and soundHandle then
+				easterEggSoundHandle = soundHandle
+				portraitBtn:RegisterEvent("SOUNDKIT_FINISHED")
+				if C_Timer and type(C_Timer.NewTimer) == "function" then
+					easterEggFallbackTimer = C_Timer.NewTimer(10, ResetEasterEggPortrait)
+				end
+			elseif C_Timer and type(C_Timer.NewTimer) == "function" then
+				-- Sound muted/disabled fallback: flash the portrait briefly then restore
+				easterEggFallbackTimer = C_Timer.NewTimer(2, ResetEasterEggPortrait)
+			else
+				ResetEasterEggPortrait()
+			end
+		end)
+
+		f.ResetEasterEggPortrait = ResetEasterEggPortrait
 	end
 
 	f:SetFrameStrata("HIGH")
@@ -1662,6 +1754,9 @@ local function CreateMainWindow()
 	end)
 	f:SetScript("OnHide", function()
 		UIFormat.PlaySound("IG_CHARACTER_INFO_CLOSE")
+		if f.ResetEasterEggPortrait then
+			f.ResetEasterEggPortrait()
+		end
 		selectedId = nil
 		ns.FilterPopover:Hide()
 		ns.DetailPopout:Hide()
