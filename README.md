@@ -7,7 +7,7 @@ A lightweight trade and mail log addon for **World of Warcraft (Retail)**, versi
 
 ## Features
 
-- **Trade & Mail Log:** Track all your trades and mail in one searchable, filterable window with full item details, gold totals, CSV/JSON export, and one-click Discord proof copy.
+- **Trade & Mail Log:** Track all your trades and mail in one searchable, filterable window with full item details, gold totals, CSV/JSON export, and one-click proof copy.
 - **Trade Window History:** See past trades with your current trade partner right next to the trade window, with a duplicate-payout heads-up for recent trades and a collapsible side rail.
 - **Trade Chat Announcements:** Automatically announce completed or cancelled trades in Group chat or Whisper, including gold and clickable item links.
 - **Realm Language Tooltips:** Shows a player's realm language and country flag when hovering over them.

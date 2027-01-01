@@ -190,7 +190,7 @@ local L = {
 	-- Row Context Menu, Delete & Undo
 	UI_CTX_INSPECT = "Inspect Details",
 	UI_CTX_FILTER_PLAYER = "Filter by %s",
-	UI_CTX_COPY_PROOF = "Copy Proof (Discord)",
+	UI_CTX_COPY_PROOF = "Copy Proof",
 	UI_CTX_DELETE = "Delete Entry (Shift+RC)",
 	UI_ENTRY_DELETED = "Entry deleted.",
 	UI_ENTRY_RESTORED = "Entry restored.",

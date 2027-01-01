@@ -146,7 +146,7 @@ function UIFormat.FormatMoneyExact(copperTotal, isCOD)
 	return codPrefix .. table.concat(parts, " ")
 end
 
---- Plain-text exact gold for Discord audit copy
+--- Plain-text exact gold for audit proof copy
 function UIFormat.FormatMoneyPlain(copperTotal)
 	local absCopper = math.abs(math.floor((copperTotal or 0) + 0.5))
 	if absCopper == 0 then
