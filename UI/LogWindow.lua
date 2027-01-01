@@ -1227,6 +1227,59 @@ local function CreateMainWindow()
 			ns.DetailPopout:UpdateDockMode()
 		end)
 
+		local portraitTex = f.PortraitContainer.portrait
+		local popAnim = nil
+		local wiggleAnim = nil
+
+		if portraitTex and type(portraitTex.CreateAnimationGroup) == "function" then
+			popAnim = portraitTex:CreateAnimationGroup()
+			local popUp = popAnim:CreateAnimation("Scale")
+			popUp:SetOrder(1)
+			popUp:SetDuration(0.13)
+			popUp:SetScaleFrom(0.25, 0.25)
+			popUp:SetScaleTo(1.18, 1.18)
+			popUp:SetOrigin("CENTER", 0, 0)
+			popUp:SetSmoothing("OUT")
+
+			local popSettle = popAnim:CreateAnimation("Scale")
+			popSettle:SetOrder(2)
+			popSettle:SetDuration(0.10)
+			popSettle:SetScaleFrom(1.18, 1.18)
+			popSettle:SetScaleTo(1.0, 1.0)
+			popSettle:SetOrigin("CENTER", 0, 0)
+			popSettle:SetSmoothing("IN_OUT")
+
+			wiggleAnim = portraitTex:CreateAnimationGroup()
+			wiggleAnim:SetLooping("REPEAT")
+
+			local tiltRight = wiggleAnim:CreateAnimation("Rotation")
+			tiltRight:SetOrder(1)
+			tiltRight:SetDuration(0.14)
+			tiltRight:SetDegrees(9)
+			tiltRight:SetOrigin("CENTER", 0, 0)
+			tiltRight:SetSmoothing("IN_OUT")
+
+			local tiltLeft = wiggleAnim:CreateAnimation("Rotation")
+			tiltLeft:SetOrder(2)
+			tiltLeft:SetDuration(0.28)
+			tiltLeft:SetDegrees(-18)
+			tiltLeft:SetOrigin("CENTER", 0, 0)
+			tiltLeft:SetSmoothing("IN_OUT")
+
+			local tiltCenter = wiggleAnim:CreateAnimation("Rotation")
+			tiltCenter:SetOrder(3)
+			tiltCenter:SetDuration(0.14)
+			tiltCenter:SetDegrees(9)
+			tiltCenter:SetOrigin("CENTER", 0, 0)
+			tiltCenter:SetSmoothing("IN_OUT")
+
+			popAnim:SetScript("OnFinished", function()
+				if easterEggSoundHandle or easterEggFallbackTimer then
+					wiggleAnim:Play()
+				end
+			end)
+		end
+
 		local function ResetEasterEggPortrait()
 			if easterEggFallbackTimer and type(easterEggFallbackTimer.Cancel) == "function" then
 				easterEggFallbackTimer:Cancel()
@@ -1235,6 +1288,12 @@ local function CreateMainWindow()
 			easterEggSoundHandle = nil
 			easterEggClickCount = 0
 			easterEggLastClick = 0
+			if popAnim then
+				popAnim:Stop()
+			end
+			if wiggleAnim then
+				wiggleAnim:Stop()
+			end
 			portraitBtn:UnregisterEvent("SOUNDKIT_FINISHED")
 			ApplyPortraitTexture(defaultPortrait)
 		end
@@ -1263,6 +1322,13 @@ local function CreateMainWindow()
 			easterEggClickCount = 0
 
 			ApplyPortraitTexture(easterEggPortrait)
+			if popAnim then
+				popAnim:Stop()
+				if wiggleAnim then
+					wiggleAnim:Stop()
+				end
+				popAnim:Play()
+			end
 
 			local willPlay, soundHandle = false, nil
 			if type(PlaySound) == "function" then
