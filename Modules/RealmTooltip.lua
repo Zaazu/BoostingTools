@@ -1,5 +1,7 @@
 local _, ns = ...
 
+-- Realm flag icons in Media/Flags/ are converted from flag-icons (https://flagicons.lipis.dev/, MIT License).
+
 local RealmTooltip = {}
 ns.RealmTooltip = RealmTooltip
 
@@ -21,44 +23,61 @@ local function GetLibRealmInfo()
 	return libRealmInfo or nil
 end
 
+local function BuildFlagMarkup(flagCode)
+	if type(flagCode) ~= "string" or flagCode == "" then
+		return nil
+	end
+	local addonFolder = ns.addonName or "BoostingTools"
+	local texturePath = "Interface\\AddOns\\" .. addonFolder .. "\\Media\\Flags\\" .. flagCode .. ".tga"
+	return "|T" .. texturePath .. ":12:16:0:0:64:64:0:64:8:56|t"
+end
+
 local function FormatRealmLanguage(locale, region, timezone)
 	if type(locale) ~= "string" or locale == "" then
 		return nil
 	end
 
 	local L = ns.L
+	local text, flagCode
 	if locale == "enUS" or locale == "enGB" then
 		if region == "EU" then
-			return L.REALM_LANG_ENGLISH .. " (EU)"
+			text, flagCode = L.REALM_LANG_ENGLISH .. " (EU)", "GB"
 		elseif region == "US" and timezone == "AEST" then
-			return L.REALM_LANG_ENGLISH .. " (OC)"
+			text, flagCode = L.REALM_LANG_ENGLISH .. " (OC)", "AU"
+		else
+			text, flagCode = L.REALM_LANG_ENGLISH .. " (US)", "US"
 		end
-		return L.REALM_LANG_ENGLISH .. " (US)"
 	elseif locale == "deDE" then
-		return L.REALM_LANG_GERMAN .. " (DE)"
+		text, flagCode = L.REALM_LANG_GERMAN .. " (DE)", "DE"
 	elseif locale == "frFR" then
-		return L.REALM_LANG_FRENCH .. " (FR)"
+		text, flagCode = L.REALM_LANG_FRENCH .. " (FR)", "FR"
 	elseif locale == "esES" then
-		return L.REALM_LANG_SPANISH .. " (ES)"
+		text, flagCode = L.REALM_LANG_SPANISH .. " (ES)", "ES"
 	elseif locale == "esMX" then
-		return L.REALM_LANG_SPANISH .. " (MX)"
+		text, flagCode = L.REALM_LANG_SPANISH .. " (MX)", "MX"
 	elseif locale == "itIT" then
-		return L.REALM_LANG_ITALIAN .. " (IT)"
+		text, flagCode = L.REALM_LANG_ITALIAN .. " (IT)", "IT"
 	elseif locale == "ruRU" then
-		return L.REALM_LANG_RUSSIAN .. " (RU)"
+		text, flagCode = L.REALM_LANG_RUSSIAN .. " (RU)", "RU"
 	elseif locale == "ptBR" then
-		return L.REALM_LANG_PORTUGUESE .. " (BR)"
+		text, flagCode = L.REALM_LANG_PORTUGUESE .. " (BR)", "BR"
 	elseif locale == "ptPT" then
-		return L.REALM_LANG_PORTUGUESE .. " (PT)"
+		text, flagCode = L.REALM_LANG_PORTUGUESE .. " (PT)", nil
 	elseif locale == "koKR" then
-		return L.REALM_LANG_KOREAN .. " (KR)"
+		text, flagCode = L.REALM_LANG_KOREAN .. " (KR)", "KR"
 	elseif locale == "zhTW" then
-		return L.REALM_LANG_CHINESE .. " (TW)"
+		text, flagCode = L.REALM_LANG_CHINESE .. " (TW)", "TW"
 	elseif locale == "zhCN" then
-		return L.REALM_LANG_CHINESE .. " (CN)"
+		text, flagCode = L.REALM_LANG_CHINESE .. " (CN)", "CN"
+	else
+		text, flagCode = locale, nil
 	end
 
-	return locale
+	local flag = BuildFlagMarkup(flagCode)
+	if flag then
+		return flag .. " " .. text
+	end
+	return text
 end
 
 local function ResolveRealmLabel(realmName)
