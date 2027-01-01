@@ -67,7 +67,7 @@ ns.Events = Events
 
 function ns.Print(message)
 	local L = ns.L
-	local prefix = (L and L.CHAT_PREFIX) or "|cff33ccffBoostingTools:|r"
+	local prefix = (L and L.CHAT_PREFIX) or "|cff33ccffBoosting Tools:|r"
 	print(prefix .. " " .. tostring(message))
 end
 

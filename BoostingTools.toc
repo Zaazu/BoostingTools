@@ -1,5 +1,5 @@
 ## Interface: 120107
-## Title: BoostingTools
+## Title: Boosting Tools
 ## Notes: Trade and mail logging suite for boosters.
 ## Author: Zaazu
 ## Version: @project-version@

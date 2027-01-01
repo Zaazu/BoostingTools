@@ -1,13 +1,13 @@
 local _, ns = ...
 
 local L = {
-	ADDON_NAME = "BoostingTools",
-	CHAT_PREFIX = "|cff33ccffBoostingTools:|r",
+	ADDON_NAME = "Boosting Tools",
+	CHAT_PREFIX = "|cff33ccffBoosting Tools:|r",
 
 	-- Settings
 	OPTIONS_SECTION_GENERAL = "General",
 	OPTIONS_MINIMAP_BUTTON = "Show minimap button",
-	OPTIONS_MINIMAP_BUTTON_TOOLTIP = "Show or hide the BoostingTools minimap button.",
+	OPTIONS_MINIMAP_BUTTON_TOOLTIP = "Show or hide the Boosting Tools minimap button.",
 	OPTIONS_TOOLTIP_REALM_LANGUAGE = "Show realm language in player tooltips",
 	OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP = "Display each player's realm language (for example, German (DE) or English (EU)) on player mouseover tooltips.",
 
@@ -15,7 +15,7 @@ local L = {
 	OPTIONS_TRADE_ENABLED = "Log trades",
 	OPTIONS_TRADE_ENABLED_TOOLTIP = "Record completed, cancelled, and failed player trades.",
 	OPTIONS_TRADE_QUICK_PANEL = "Show Trade panel while trading",
-	OPTIONS_TRADE_QUICK_PANEL_TOOLTIP = "Attach the BoostingTools Trade History panel and trade controls footer behind the Blizzard Trade window.",
+	OPTIONS_TRADE_QUICK_PANEL_TOOLTIP = "Attach the Boosting Tools Trade History panel and trade controls footer behind the Blizzard Trade window.",
 	OPTIONS_TRADE_ANNOUNCE = "Announce trades in chat",
 	OPTIONS_TRADE_ANNOUNCE_TOOLTIP = "Post a summary of completed and cancelled trades in the selected channel (requires Log trades to be enabled).",
 	OPTIONS_TRADE_ANNOUNCE_CHANNEL = "Announce channel",
@@ -39,12 +39,12 @@ local L = {
 	OPTIONS_SECTION_DATA = "Data & Migration",
 	OPTIONS_CLEAR_V1_BACKUP_LABEL = "Legacy v1 Backup",
 	OPTIONS_CLEAR_V1_BACKUP_BUTTON = "Clear v1 Backup",
-	OPTIONS_CLEAR_V1_BACKUP_TOOLTIP = "Permanently deletes the legacy BoostingTools v1 backup. Your migrated logs and any new data in BoostingTools will not be affected.",
+	OPTIONS_CLEAR_V1_BACKUP_TOOLTIP = "Permanently deletes the legacy Boosting Tools v1 backup. Your migrated logs and any new data in Boosting Tools will not be affected.",
 
-	POPUP_CLEAR_V1_BACKUP_TEXT = "Permanently delete the legacy BoostingTools v1 backup (BToolsDB: %d trades, %d mails)?\n\nYour migrated logs and any new data in BoostingTools will not be affected.",
+	POPUP_CLEAR_V1_BACKUP_TEXT = "Permanently delete the legacy Boosting Tools v1 backup (BToolsDB: %d trades, %d mails)?\n\nYour migrated logs and any new data in Boosting Tools will not be affected.",
 	POPUP_CONFIRM_DELETE = "Delete",
 	POPUP_CANCEL = "Cancel",
-	POPUP_LEGACY_BACKUP_NAG_TEXT = "|cffffd200Welcome to BoostingTools v2!|r\n\nBoostingTools has been rewritten from the ground up for performance and usability.\n\nYour old v1 data is still saved as a backup (BToolsDB: %d trades, %d mails).\n\n|cffff5555It is recommended to review your migrated logs and delete the legacy backup for performance reasons.|r",
+	POPUP_LEGACY_BACKUP_NAG_TEXT = "|cffffd200Welcome to Boosting Tools v2!|r\n\nBoosting Tools has been rewritten from the ground up for performance and usability.\n\nYour old v1 data is still saved as a backup (BToolsDB: %d trades, %d mails).\n\n|cffff5555It is recommended to review your migrated logs and delete the legacy backup for performance reasons.|r",
 	POPUP_CLEAR_V1_NOW = "Clear v1 Backup",
 	POPUP_REMIND_LATER = "Remind Me Later",
 
@@ -220,7 +220,7 @@ local L = {
 	-- Trade Quick Panel (docked beside TradeFrame)
 	UI_TP_TITLE = "Trade History",
 	UI_TP_FULL_LOG = "Full Log",
-	UI_TP_FULL_LOG_TOOLTIP = "Open the full BoostingTools Trade Log filtered to this player.",
+	UI_TP_FULL_LOG_TOOLTIP = "Open the full Boosting Tools Trade Log filtered to this player.",
 	UI_TP_COLLAPSE_TOOLTIP = "Collapse Trade History panel",
 	UI_TP_EXPAND_TOOLTIP = "Expand Trade History panel (%d %s)",
 	UI_TP_WITH = "With",
