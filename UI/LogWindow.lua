@@ -739,24 +739,9 @@ local function CreateTableRow(row)
 
 	row:SetScript("OnEnter", function(self)
 		self.HoverBg:Show()
-		if not self.entry then
-			return
-		end
-		if self.tab == "trade" and self.entry.status ~= "completed" then
-			local reasonText = UIFormat.GetTradeReasonText(self.entry.reason)
-			if reasonText then
-				GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-				GameTooltip:SetText(ns.L.UI_STATUS_VOID, 1, 0.49, 0.46)
-				GameTooltip:AddLine(reasonText, 0.9, 0.85, 0.8)
-				GameTooltip:AddLine(UIFormat.FormatFullTimestamp(self.entry.timestamp), 0.65, 0.67, 0.72)
-				GameTooltip:Show()
-				return
-			end
-		end
 	end)
 	row:SetScript("OnLeave", function(self)
 		self.HoverBg:Hide()
-		GameTooltip:Hide()
 	end)
 
 	row:SetScript("OnClick", function(self, button)
