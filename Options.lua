@@ -72,8 +72,8 @@ local function RegisterBooleanOption(category, varSuffix, key, tbl, label, toolt
 	setting:SetValueChangedCallback(function(_, value)
 		ns.Events:Trigger("SETTINGS_CHANGED", eventKey, value)
 	end)
-	Settings.CreateCheckbox(category, setting, tooltip)
-	return setting
+	local initializer = Settings.CreateCheckbox(category, setting, tooltip)
+	return setting, initializer
 end
 
 function Options:Initialize()
@@ -119,15 +119,61 @@ function Options:Initialize()
 		)
 		Settings.CreateCheckbox(category, minimapSetting, L.OPTIONS_MINIMAP_BUTTON_TOOLTIP)
 	end
-	RegisterBooleanOption(
+
+	-- Player Tooltips section
+	AddSectionHeader(layout, L.OPTIONS_SECTION_TOOLTIPS)
+	local _, realmLangInit = RegisterBooleanOption(
 		category,
 		"TOOLTIP_REALM_LANGUAGE",
 		"showRealmLanguage",
 		tooltipSettings,
 		L.OPTIONS_TOOLTIP_REALM_LANGUAGE,
 		L.OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP,
-		"tooltip.showRealmLanguage"
+		"tooltip.showRealmLanguage",
+		true
 	)
+	local function IsRealmTooltipEnabled()
+		return tooltipSettings.showRealmLanguage == true
+	end
+	local _, showFlagInit = RegisterBooleanOption(
+		category,
+		"TOOLTIP_SHOW_FLAG",
+		"showFlag",
+		tooltipSettings,
+		L.OPTIONS_TOOLTIP_SHOW_FLAG,
+		L.OPTIONS_TOOLTIP_SHOW_FLAG_TOOLTIP,
+		"tooltip.showFlag",
+		true
+	)
+	local _, showLanguageInit = RegisterBooleanOption(
+		category,
+		"TOOLTIP_SHOW_LANGUAGE",
+		"showLanguage",
+		tooltipSettings,
+		L.OPTIONS_TOOLTIP_SHOW_LANGUAGE,
+		L.OPTIONS_TOOLTIP_SHOW_LANGUAGE_TOOLTIP,
+		"tooltip.showLanguage",
+		true
+	)
+	local _, showRegionCodeInit = RegisterBooleanOption(
+		category,
+		"TOOLTIP_SHOW_REGION_CODE",
+		"showRegionCode",
+		tooltipSettings,
+		L.OPTIONS_TOOLTIP_SHOW_REGION_CODE,
+		L.OPTIONS_TOOLTIP_SHOW_REGION_CODE_TOOLTIP,
+		"tooltip.showRegionCode",
+		true
+	)
+	if realmLangInit then
+		local children = { showFlagInit, showLanguageInit, showRegionCodeInit }
+		for i = 1, #children do
+			local child = children[i]
+			if child and type(child.SetParentInitializer) == "function" then
+				child:SetParentInitializer(realmLangInit, IsRealmTooltipEnabled)
+			end
+		end
+	end
 
 	-- Trade Logging section
 	AddSectionHeader(layout, L.OPTIONS_SECTION_TRADE)

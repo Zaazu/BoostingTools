@@ -74,6 +74,15 @@ function DB:Initialize()
 	if type(tooltipSettings.showRealmLanguage) ~= "boolean" then
 		tooltipSettings.showRealmLanguage = true
 	end
+	if type(tooltipSettings.showFlag) ~= "boolean" then
+		tooltipSettings.showFlag = true
+	end
+	if type(tooltipSettings.showLanguage) ~= "boolean" then
+		tooltipSettings.showLanguage = true
+	end
+	if type(tooltipSettings.showRegionCode) ~= "boolean" then
+		tooltipSettings.showRegionCode = true
+	end
 
 	if type(tradeSettings.enabled) ~= "boolean" then
 		tradeSettings.enabled = true

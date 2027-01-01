@@ -8,8 +8,16 @@ local L = {
 	OPTIONS_SECTION_GENERAL = "General",
 	OPTIONS_MINIMAP_BUTTON = "Show minimap button",
 	OPTIONS_MINIMAP_BUTTON_TOOLTIP = "Show or hide the Boosting Tools minimap button.",
+
+	OPTIONS_SECTION_TOOLTIPS = "Player Tooltips",
 	OPTIONS_TOOLTIP_REALM_LANGUAGE = "Show realm language in player tooltips",
-	OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP = "Display each player's realm language (for example, German (DE) or English (EU)) on player mouseover tooltips.",
+	OPTIONS_TOOLTIP_REALM_LANGUAGE_TOOLTIP = "Display a player's realm flag, language, and region code on player mouseover tooltips.",
+	OPTIONS_TOOLTIP_SHOW_FLAG = "Show flag",
+	OPTIONS_TOOLTIP_SHOW_FLAG_TOOLTIP = "Show the country flag icon for the player's realm.",
+	OPTIONS_TOOLTIP_SHOW_LANGUAGE = "Show language",
+	OPTIONS_TOOLTIP_SHOW_LANGUAGE_TOOLTIP = "Show the realm language name (for example, German or English).",
+	OPTIONS_TOOLTIP_SHOW_REGION_CODE = "Show region code",
+	OPTIONS_TOOLTIP_SHOW_REGION_CODE_TOOLTIP = "Show the short region or country code (for example, DE, EU, US, or OC).",
 
 	OPTIONS_SECTION_TRADE = "Trade Logging",
 	OPTIONS_TRADE_ENABLED = "Log trades",
@@ -74,7 +82,6 @@ local L = {
 	MINIMAP_MENU_RESET_OVERLAY = "Reset Position & Size",
 
 	-- Realm Language Tooltip
-	TOOLTIP_REALM_LABEL = "Realm:",
 	REALM_LANG_ENGLISH = "English",
 	REALM_LANG_GERMAN = "German",
 	REALM_LANG_FRENCH = "French",

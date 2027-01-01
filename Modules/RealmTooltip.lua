@@ -9,7 +9,7 @@ local Secrets = ns.Secrets
 
 local initialized = false
 local libRealmInfo = nil
-local realmLabelCache = {}
+local realmInfoCache = {}
 
 local function GetLibRealmInfo()
 	if libRealmInfo ~= nil then
@@ -32,60 +32,87 @@ local function BuildFlagMarkup(flagCode)
 	return "|T" .. texturePath .. ":12:16:0:0:64:64:0:64:8:56|t"
 end
 
-local function FormatRealmLanguage(locale, region, timezone)
+local function ResolveLocaleParts(locale, region, timezone)
 	if type(locale) ~= "string" or locale == "" then
-		return nil
+		return nil, nil, nil
 	end
 
 	local L = ns.L
-	local text, flagCode
 	if locale == "enUS" or locale == "enGB" then
 		if region == "EU" then
-			text, flagCode = L.REALM_LANG_ENGLISH .. " (EU)", "GB"
+			return L.REALM_LANG_ENGLISH, "EU", "GB"
 		elseif region == "US" and timezone == "AEST" then
-			text, flagCode = L.REALM_LANG_ENGLISH .. " (OC)", "AU"
+			return L.REALM_LANG_ENGLISH, "OC", "AU"
 		else
-			text, flagCode = L.REALM_LANG_ENGLISH .. " (US)", "US"
+			return L.REALM_LANG_ENGLISH, "US", "US"
 		end
 	elseif locale == "deDE" then
-		text, flagCode = L.REALM_LANG_GERMAN .. " (DE)", "DE"
+		return L.REALM_LANG_GERMAN, "DE", "DE"
 	elseif locale == "frFR" then
-		text, flagCode = L.REALM_LANG_FRENCH .. " (FR)", "FR"
+		return L.REALM_LANG_FRENCH, "FR", "FR"
 	elseif locale == "esES" then
-		text, flagCode = L.REALM_LANG_SPANISH .. " (ES)", "ES"
+		return L.REALM_LANG_SPANISH, "ES", "ES"
 	elseif locale == "esMX" then
-		text, flagCode = L.REALM_LANG_SPANISH .. " (MX)", "MX"
+		return L.REALM_LANG_SPANISH, "MX", "MX"
 	elseif locale == "itIT" then
-		text, flagCode = L.REALM_LANG_ITALIAN .. " (IT)", "IT"
+		return L.REALM_LANG_ITALIAN, "IT", "IT"
 	elseif locale == "ruRU" then
-		text, flagCode = L.REALM_LANG_RUSSIAN .. " (RU)", "RU"
+		return L.REALM_LANG_RUSSIAN, "RU", "RU"
 	elseif locale == "ptBR" then
-		text, flagCode = L.REALM_LANG_PORTUGUESE .. " (BR)", "BR"
+		return L.REALM_LANG_PORTUGUESE, "BR", "BR"
 	elseif locale == "ptPT" then
-		text, flagCode = L.REALM_LANG_PORTUGUESE .. " (PT)", nil
+		return L.REALM_LANG_PORTUGUESE, "PT", nil
 	elseif locale == "koKR" then
-		text, flagCode = L.REALM_LANG_KOREAN .. " (KR)", "KR"
+		return L.REALM_LANG_KOREAN, "KR", "KR"
 	elseif locale == "zhTW" then
-		text, flagCode = L.REALM_LANG_CHINESE .. " (TW)", "TW"
+		return L.REALM_LANG_CHINESE, "TW", "TW"
 	elseif locale == "zhCN" then
-		text, flagCode = L.REALM_LANG_CHINESE .. " (CN)", "CN"
-	else
-		text, flagCode = locale, nil
+		return L.REALM_LANG_CHINESE, "CN", "CN"
 	end
 
-	local flag = BuildFlagMarkup(flagCode)
-	if flag then
-		return flag .. " " .. text
-	end
-	return text
+	return locale, nil, nil
 end
 
-local function ResolveRealmLabel(realmName)
+local function FormatRealmLanguage(info, settings)
+	if type(info) ~= "table" then
+		return nil
+	end
+
+	local languageName, regionCode, flagCode = ResolveLocaleParts(info.locale, info.region, info.timezone)
+	local showFlag = settings.showFlag ~= false
+	local showLanguage = settings.showLanguage ~= false
+	local showRegionCode = settings.showRegionCode ~= false
+
+	local parts = {}
+	if showFlag and flagCode then
+		local flag = BuildFlagMarkup(flagCode)
+		if flag then
+			parts[#parts + 1] = flag
+		end
+	end
+
+	if showLanguage and languageName then
+		if showRegionCode and regionCode then
+			parts[#parts + 1] = languageName .. " (" .. regionCode .. ")"
+		else
+			parts[#parts + 1] = languageName
+		end
+	elseif showRegionCode and regionCode then
+		parts[#parts + 1] = regionCode
+	end
+
+	if #parts == 0 then
+		return nil
+	end
+	return table.concat(parts, " ")
+end
+
+local function ResolveRealmInfo(realmName)
 	if type(realmName) ~= "string" or realmName == "" then
 		return nil
 	end
 
-	local cached = realmLabelCache[realmName]
+	local cached = realmInfoCache[realmName]
 	if cached ~= nil then
 		return cached or nil
 	end
@@ -97,13 +124,17 @@ local function ResolveRealmLabel(realmName)
 
 	local ok, _, _, _, _, locale, _, region, timezone = pcall(lri.GetRealmInfo, lri, realmName)
 	if not ok or not locale then
-		realmLabelCache[realmName] = false
+		realmInfoCache[realmName] = false
 		return nil
 	end
 
-	local label = FormatRealmLanguage(locale, region, timezone)
-	realmLabelCache[realmName] = label or false
-	return label
+	local info = {
+		locale = locale,
+		region = region,
+		timezone = timezone,
+	}
+	realmInfoCache[realmName] = info
+	return info
 end
 
 local function GetOwnRealmName()
@@ -154,7 +185,11 @@ local function OnUnitTooltipPostCall(tooltip, data)
 	if tooltip.IsForbidden and tooltip:IsForbidden() then
 		return
 	end
-	if not (ns.DB and ns.DB:GetTooltipSettings().showRealmLanguage) then
+	local settings = ns.DB and ns.DB:GetTooltipSettings()
+	if not (settings and settings.showRealmLanguage) then
+		return
+	end
+	if not (settings.showFlag or settings.showLanguage or settings.showRegionCode) then
 		return
 	end
 
@@ -174,12 +209,17 @@ local function OnUnitTooltipPostCall(tooltip, data)
 		return
 	end
 
-	local label = ResolveRealmLabel(realmName)
+	local info = ResolveRealmInfo(realmName)
+	if not info then
+		return
+	end
+
+	local label = FormatRealmLanguage(info, settings)
 	if not label then
 		return
 	end
 
-	tooltip:AddLine(string.format("|cffffd200%s|r %s", ns.L.TOOLTIP_REALM_LABEL, label), 1, 1, 1)
+	tooltip:AddLine(label, 1, 1, 1)
 end
 
 function RealmTooltip:Initialize()
