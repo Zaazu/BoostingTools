@@ -3,7 +3,7 @@
 ## Notes: Trade and mail logging suite for boosters.
 ## Author: Zaazu
 ## Version: @project-version@
-## IconTexture: Interface\AddOns\BoostingTools\Media\Icon.tga
+## IconTexture: Interface\AddOns\BoostingTools\Media\AddonIcon.tga
 ## AddonCompartmentFunc: BoostingTools_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: BoostingTools_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: BoostingTools_OnAddonCompartmentLeave
