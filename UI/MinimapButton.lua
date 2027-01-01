@@ -4,7 +4,7 @@ local MinimapButton = {}
 ns.MinimapButton = MinimapButton
 
 local OBJECT_NAME = "BoostingTools"
-local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Coin_02"
+local ICON_TEXTURE = "Interface\\AddOns\\" .. (ns.addonName or "BoostingTools") .. "\\Media\\MinimapIcon.tga"
 
 local ldbIcon = nil
 local registered = false

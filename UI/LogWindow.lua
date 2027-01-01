@@ -1191,8 +1191,24 @@ local function CreateMainWindow()
 		f.TitleContainer.TitleText:SetText(L.ADDON_NAME)
 	end
 
-	local defaultPortrait = "Interface\\Icons\\INV_Misc_Coin_02"
-	local easterEggPortrait = "Interface\\AddOns\\" .. (ns.addonName or "BoostingTools") .. "\\Media\\Zaazu.tga"
+	-- Replace Blizzard's smooth gold portrait circle with our unclipped gear emblem
+	if type(ButtonFrameTemplate_HidePortrait) == "function" then
+		ButtonFrameTemplate_HidePortrait(f)
+	else
+		if type(f.SetBorder) == "function" then
+			f:SetBorder("ButtonFrameTemplateNoPortrait")
+		end
+		if type(f.SetPortraitShown) == "function" then
+			f:SetPortraitShown(false)
+		end
+	end
+	if type(f.SetTitleOffsets) == "function" then
+		f:SetTitleOffsets(58, -24)
+	end
+
+	local addonFolder = ns.addonName or "BoostingTools"
+	local gearIconPath = "Interface\\AddOns\\" .. addonFolder .. "\\Media\\Icon.tga"
+	local easterEggPortrait = "Interface\\AddOns\\" .. addonFolder .. "\\Media\\Zaazu.tga"
 	local easterEggSoundHandle = nil
 	local easterEggFallbackTimer = nil
 	local easterEggClickCount = 0
@@ -1200,160 +1216,163 @@ local function CreateMainWindow()
 	local EASTER_EGG_CLICKS_REQUIRED = 5
 	local EASTER_EGG_CLICK_WINDOW = 3.0
 
-	local function ApplyPortraitTexture(texturePath)
-		if type(f.SetPortraitToAsset) == "function" then
-			f:SetPortraitToAsset(texturePath)
-		elseif f.PortraitContainer and f.PortraitContainer.portrait then
-			f.PortraitContainer.portrait:SetTexture(texturePath)
-		end
+	local portraitBtn = CreateFrame("Button", nil, f)
+	portraitBtn:SetSize(66, 66)
+	portraitBtn:SetPoint("TOPLEFT", f, "TOPLEFT", -7, 11)
+	portraitBtn:SetFrameLevel(f:GetFrameLevel() + 520)
+	portraitBtn:RegisterForClicks("LeftButtonUp")
+	portraitBtn:RegisterForDrag("LeftButton")
+	portraitBtn:SetScript("OnDragStart", function()
+		ns.FilterPopover:Hide()
+		f:StartMoving()
+	end)
+	portraitBtn:SetScript("OnDragStop", function()
+		f:StopMovingOrSizing()
+		SaveWindowGeometry()
+		ns.DetailPopout:UpdateDockMode()
+	end)
+
+	local gearTex = portraitBtn:CreateTexture(nil, "ARTWORK")
+	gearTex:SetAllPoints(portraitBtn)
+	gearTex:SetTexture(gearIconPath)
+
+	-- Circle-masked Easter egg portrait centered inside the gear's inner medallion
+	local eggTex = portraitBtn:CreateTexture(nil, "OVERLAY")
+	eggTex:SetSize(44, 44)
+	eggTex:SetPoint("CENTER", portraitBtn, "CENTER", 0, 0)
+	eggTex:SetTexture(easterEggPortrait)
+	eggTex:Hide()
+
+	local eggMask = portraitBtn:CreateMaskTexture()
+	eggMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	eggMask:SetAllPoints(eggTex)
+	eggTex:AddMaskTexture(eggMask)
+
+	local popAnim = nil
+	local wiggleAnim = nil
+
+	if type(eggTex.CreateAnimationGroup) == "function" then
+		popAnim = eggTex:CreateAnimationGroup()
+		local popUp = popAnim:CreateAnimation("Scale")
+		popUp:SetOrder(1)
+		popUp:SetDuration(0.13)
+		popUp:SetScaleFrom(0.25, 0.25)
+		popUp:SetScaleTo(1.18, 1.18)
+		popUp:SetOrigin("CENTER", 0, 0)
+		popUp:SetSmoothing("OUT")
+
+		local popSettle = popAnim:CreateAnimation("Scale")
+		popSettle:SetOrder(2)
+		popSettle:SetDuration(0.10)
+		popSettle:SetScaleFrom(1.18, 1.18)
+		popSettle:SetScaleTo(1.0, 1.0)
+		popSettle:SetOrigin("CENTER", 0, 0)
+		popSettle:SetSmoothing("IN_OUT")
+
+		wiggleAnim = eggTex:CreateAnimationGroup()
+		wiggleAnim:SetLooping("REPEAT")
+
+		local tiltRight = wiggleAnim:CreateAnimation("Rotation")
+		tiltRight:SetOrder(1)
+		tiltRight:SetDuration(0.14)
+		tiltRight:SetDegrees(9)
+		tiltRight:SetOrigin("CENTER", 0, 0)
+		tiltRight:SetSmoothing("IN_OUT")
+
+		local tiltLeft = wiggleAnim:CreateAnimation("Rotation")
+		tiltLeft:SetOrder(2)
+		tiltLeft:SetDuration(0.28)
+		tiltLeft:SetDegrees(-18)
+		tiltLeft:SetOrigin("CENTER", 0, 0)
+		tiltLeft:SetSmoothing("IN_OUT")
+
+		local tiltCenter = wiggleAnim:CreateAnimation("Rotation")
+		tiltCenter:SetOrder(3)
+		tiltCenter:SetDuration(0.14)
+		tiltCenter:SetDegrees(9)
+		tiltCenter:SetOrigin("CENTER", 0, 0)
+		tiltCenter:SetSmoothing("IN_OUT")
+
+		popAnim:SetScript("OnFinished", function()
+			if easterEggSoundHandle or easterEggFallbackTimer then
+				wiggleAnim:Play()
+			end
+		end)
 	end
 
-	ApplyPortraitTexture(defaultPortrait)
+	local function ResetEasterEggPortrait()
+		if easterEggFallbackTimer and type(easterEggFallbackTimer.Cancel) == "function" then
+			easterEggFallbackTimer:Cancel()
+		end
+		easterEggFallbackTimer = nil
+		easterEggSoundHandle = nil
+		easterEggClickCount = 0
+		easterEggLastClick = 0
+		if popAnim then
+			popAnim:Stop()
+		end
+		if wiggleAnim then
+			wiggleAnim:Stop()
+		end
+		portraitBtn:UnregisterEvent("SOUNDKIT_FINISHED")
+		eggTex:Hide()
+	end
 
-	if f.PortraitContainer then
-		local portraitBtn = CreateFrame("Button", nil, f)
-		portraitBtn:SetSize(58, 58)
-		portraitBtn:SetPoint("CENTER", f.PortraitContainer.portrait or f.PortraitContainer, "CENTER", 0, 0)
-		portraitBtn:SetFrameLevel(f:GetFrameLevel() + 520)
-		portraitBtn:RegisterForClicks("LeftButtonUp")
-		portraitBtn:RegisterForDrag("LeftButton")
-		portraitBtn:SetScript("OnDragStart", function()
-			ns.FilterPopover:Hide()
-			f:StartMoving()
-		end)
-		portraitBtn:SetScript("OnDragStop", function()
-			f:StopMovingOrSizing()
-			SaveWindowGeometry()
-			ns.DetailPopout:UpdateDockMode()
-		end)
+	portraitBtn:SetScript("OnEvent", function(_, event, finishedHandle)
+		if event == "SOUNDKIT_FINISHED" and easterEggSoundHandle and finishedHandle == easterEggSoundHandle then
+			ResetEasterEggPortrait()
+		end
+	end)
 
-		local portraitTex = f.PortraitContainer.portrait
-		local popAnim = nil
-		local wiggleAnim = nil
-
-		if portraitTex and type(portraitTex.CreateAnimationGroup) == "function" then
-			popAnim = portraitTex:CreateAnimationGroup()
-			local popUp = popAnim:CreateAnimation("Scale")
-			popUp:SetOrder(1)
-			popUp:SetDuration(0.13)
-			popUp:SetScaleFrom(0.25, 0.25)
-			popUp:SetScaleTo(1.18, 1.18)
-			popUp:SetOrigin("CENTER", 0, 0)
-			popUp:SetSmoothing("OUT")
-
-			local popSettle = popAnim:CreateAnimation("Scale")
-			popSettle:SetOrder(2)
-			popSettle:SetDuration(0.10)
-			popSettle:SetScaleFrom(1.18, 1.18)
-			popSettle:SetScaleTo(1.0, 1.0)
-			popSettle:SetOrigin("CENTER", 0, 0)
-			popSettle:SetSmoothing("IN_OUT")
-
-			wiggleAnim = portraitTex:CreateAnimationGroup()
-			wiggleAnim:SetLooping("REPEAT")
-
-			local tiltRight = wiggleAnim:CreateAnimation("Rotation")
-			tiltRight:SetOrder(1)
-			tiltRight:SetDuration(0.14)
-			tiltRight:SetDegrees(9)
-			tiltRight:SetOrigin("CENTER", 0, 0)
-			tiltRight:SetSmoothing("IN_OUT")
-
-			local tiltLeft = wiggleAnim:CreateAnimation("Rotation")
-			tiltLeft:SetOrder(2)
-			tiltLeft:SetDuration(0.28)
-			tiltLeft:SetDegrees(-18)
-			tiltLeft:SetOrigin("CENTER", 0, 0)
-			tiltLeft:SetSmoothing("IN_OUT")
-
-			local tiltCenter = wiggleAnim:CreateAnimation("Rotation")
-			tiltCenter:SetOrder(3)
-			tiltCenter:SetDuration(0.14)
-			tiltCenter:SetDegrees(9)
-			tiltCenter:SetOrigin("CENTER", 0, 0)
-			tiltCenter:SetSmoothing("IN_OUT")
-
-			popAnim:SetScript("OnFinished", function()
-				if easterEggSoundHandle or easterEggFallbackTimer then
-					wiggleAnim:Play()
-				end
-			end)
+	portraitBtn:SetScript("OnClick", function()
+		if easterEggSoundHandle or easterEggFallbackTimer then
+			return
 		end
 
-		local function ResetEasterEggPortrait()
-			if easterEggFallbackTimer and type(easterEggFallbackTimer.Cancel) == "function" then
-				easterEggFallbackTimer:Cancel()
-			end
-			easterEggFallbackTimer = nil
-			easterEggSoundHandle = nil
+		local now = type(GetTime) == "function" and GetTime() or time()
+		if (now - easterEggLastClick) > EASTER_EGG_CLICK_WINDOW then
 			easterEggClickCount = 0
-			easterEggLastClick = 0
-			if popAnim then
-				popAnim:Stop()
-			end
+		end
+		easterEggClickCount = easterEggClickCount + 1
+		easterEggLastClick = now
+
+		if easterEggClickCount < EASTER_EGG_CLICKS_REQUIRED then
+			return
+		end
+		easterEggClickCount = 0
+
+		eggTex:Show()
+		if popAnim then
+			popAnim:Stop()
 			if wiggleAnim then
 				wiggleAnim:Stop()
 			end
-			portraitBtn:UnregisterEvent("SOUNDKIT_FINISHED")
-			ApplyPortraitTexture(defaultPortrait)
+			popAnim:Play()
 		end
 
-		portraitBtn:SetScript("OnEvent", function(_, event, finishedHandle)
-			if event == "SOUNDKIT_FINISHED" and easterEggSoundHandle and finishedHandle == easterEggSoundHandle then
-				ResetEasterEggPortrait()
+		local willPlay, soundHandle = false, nil
+		if type(PlaySound) == "function" then
+			local ok, played, handle = pcall(PlaySound, 144100, "Master", true, true)
+			if ok then
+				willPlay, soundHandle = played, handle
 			end
-		end)
+		end
 
-		portraitBtn:SetScript("OnClick", function()
-			if easterEggSoundHandle or easterEggFallbackTimer then
-				return
+		if willPlay and soundHandle then
+			easterEggSoundHandle = soundHandle
+			portraitBtn:RegisterEvent("SOUNDKIT_FINISHED")
+			if C_Timer and type(C_Timer.NewTimer) == "function" then
+				easterEggFallbackTimer = C_Timer.NewTimer(10, ResetEasterEggPortrait)
 			end
+		elseif C_Timer and type(C_Timer.NewTimer) == "function" then
+			-- Sound muted/disabled fallback: flash the portrait briefly then restore
+			easterEggFallbackTimer = C_Timer.NewTimer(2, ResetEasterEggPortrait)
+		else
+			ResetEasterEggPortrait()
+		end
+	end)
 
-			local now = type(GetTime) == "function" and GetTime() or time()
-			if (now - easterEggLastClick) > EASTER_EGG_CLICK_WINDOW then
-				easterEggClickCount = 0
-			end
-			easterEggClickCount = easterEggClickCount + 1
-			easterEggLastClick = now
-
-			if easterEggClickCount < EASTER_EGG_CLICKS_REQUIRED then
-				return
-			end
-			easterEggClickCount = 0
-
-			ApplyPortraitTexture(easterEggPortrait)
-			if popAnim then
-				popAnim:Stop()
-				if wiggleAnim then
-					wiggleAnim:Stop()
-				end
-				popAnim:Play()
-			end
-
-			local willPlay, soundHandle = false, nil
-			if type(PlaySound) == "function" then
-				local ok, played, handle = pcall(PlaySound, 144100, "Master", true, true)
-				if ok then
-					willPlay, soundHandle = played, handle
-				end
-			end
-
-			if willPlay and soundHandle then
-				easterEggSoundHandle = soundHandle
-				portraitBtn:RegisterEvent("SOUNDKIT_FINISHED")
-				if C_Timer and type(C_Timer.NewTimer) == "function" then
-					easterEggFallbackTimer = C_Timer.NewTimer(10, ResetEasterEggPortrait)
-				end
-			elseif C_Timer and type(C_Timer.NewTimer) == "function" then
-				-- Sound muted/disabled fallback: flash the portrait briefly then restore
-				easterEggFallbackTimer = C_Timer.NewTimer(2, ResetEasterEggPortrait)
-			else
-				ResetEasterEggPortrait()
-			end
-		end)
-
-		f.ResetEasterEggPortrait = ResetEasterEggPortrait
-	end
+	f.ResetEasterEggPortrait = ResetEasterEggPortrait
 
 	f:SetFrameStrata("HIGH")
 	f:SetToplevel(true)
