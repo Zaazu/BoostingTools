@@ -1233,7 +1233,8 @@ local function CreateMainWindow()
 	end)
 
 	local gearTex = portraitBtn:CreateTexture(nil, "ARTWORK")
-	gearTex:SetAllPoints(portraitBtn)
+	gearTex:SetSize(78, 78)
+	gearTex:SetPoint("CENTER", portraitBtn, "CENTER", 0, 0)
 	gearTex:SetTexture(gearIconPath)
 
 	-- Circle-masked Easter egg portrait centered inside the gear's inner medallion
