@@ -77,6 +77,12 @@ function DB:Initialize()
 	if type(tradeSettings.showQuickPanel) ~= "boolean" then
 		tradeSettings.showQuickPanel = true
 	end
+	if type(tradeSettings.announceEnabled) ~= "boolean" then
+		tradeSettings.announceEnabled = false
+	end
+	if type(tradeSettings.announceChannel) ~= "string" then
+		tradeSettings.announceChannel = "group"
+	end
 
 	mailSettings.enabled = nil
 	if type(mailSettings.logSent) ~= "boolean" then

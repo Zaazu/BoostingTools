@@ -247,6 +247,12 @@ local L = {
 	UI_TP_SUMMARY_OUT = "Out (- Give)",
 	UI_TP_SUMMARY_VOID_EXCLUDED = "%d Void %s excluded",
 	UI_TP_SUMMARY_VOID_NOTE = "Excludes Void (cancelled/failed) trades from totals.",
+	UI_TP_BAR_LOG_TRADE = "Log trade",
+	UI_TP_BAR_LOG_TRADE_TOOLTIP = "Toggle trade logging on or off (synced with Settings).",
+	UI_TP_BAR_ANNOUNCE_IN = "Announce in",
+	UI_TP_BAR_ANNOUNCE_TOOLTIP = "Announce completed trades in the selected channel (coming soon).",
+	UI_TP_CHANNEL_GROUP = "Group",
+	UI_TP_CHANNEL_WHISPER = "Whisper",
 
 	-- Character Info Overlay
 	UI_CHAR_INFO_TOOLTIP_TITLE = "Character Info Overlay",
