@@ -12,7 +12,7 @@ local MAX_WIDTH = 1520
 local MAX_HEIGHT = 960
 local DEFAULT_WIDTH = 1120
 local DEFAULT_HEIGHT = 680
-local ROW_HEIGHT = 26
+local ROW_HEIGHT = 28
 
 local POPUP_DELETE_ALL = "BOOSTINGTOOLS_DELETE_ALL_LOGS"
 local POPUP_LEGACY_BACKUP_NAG = "BOOSTINGTOOLS_LEGACY_BACKUP_NAG"
@@ -59,23 +59,23 @@ local TIMEFRAME_SECONDS = {
 }
 
 local MAIL_COLUMNS = {
-	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
-	{ key = "direction", labelKey = "UI_COL_TYPE", width = 76, align = "LEFT" },
+	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 142, align = "LEFT" },
+	{ key = "direction", labelKey = "UI_COL_TYPE", width = 84, align = "LEFT" },
 	{ key = "sender", labelKey = "UI_COL_SENDER", flex = 0.9, minWidth = 115, align = "LEFT" },
 	{ key = "receiver", labelKey = "UI_COL_RECEIVER", flex = 0.9, minWidth = 115, align = "LEFT" },
 	{ key = "subject", labelKey = "UI_COL_SUBJECT", flex = 1.0, minWidth = 100, align = "LEFT" },
 	{ key = "body", labelKey = "UI_COL_BODY", flex = 1.0, minWidth = 100, align = "LEFT" },
-	{ key = "attachments", labelKey = "UI_COL_ATTACHMENTS", width = 148, align = "RIGHT" },
+	{ key = "attachments", labelKey = "UI_COL_ATTACHMENTS", width = 162, align = "RIGHT" },
 }
 
 local TRADE_COLUMNS = {
-	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 128, align = "LEFT" },
-	{ key = "status", labelKey = "UI_COL_STATUS", width = 76, align = "LEFT" },
+	{ key = "timestamp", labelKey = "UI_COL_SERVER_TIME", width = 142, align = "LEFT" },
+	{ key = "status", labelKey = "UI_COL_STATUS", width = 84, align = "LEFT" },
 	{ key = "player", labelKey = "UI_COL_YOU", flex = 0.95, minWidth = 105, align = "LEFT" },
 	{ key = "target", labelKey = "UI_COL_TARGET", flex = 0.95, minWidth = 105, align = "LEFT" },
 	{ key = "zone", labelKey = "UI_COL_LOCATION", flex = 0.85, minWidth = 95, align = "LEFT" },
-	{ key = "give", labelKey = "UI_COL_YOUR_OFFER", width = 148, align = "RIGHT" },
-	{ key = "recv", labelKey = "UI_COL_TARGET_OFFER", width = 148, align = "RIGHT" },
+	{ key = "give", labelKey = "UI_COL_YOUR_OFFER", width = 162, align = "RIGHT" },
+	{ key = "recv", labelKey = "UI_COL_TARGET_OFFER", width = 162, align = "RIGHT" },
 }
 
 local computedColumns = {}
@@ -674,14 +674,14 @@ local function CreateTableRow(row)
 		local cell = CreateFrame(isAttachCol and "Button" or "Frame", nil, row)
 		cell:SetHeight(ROW_HEIGHT)
 
-		local fs = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		local fs = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 		fs:SetWordWrap(false)
 		fs:SetPoint("LEFT", cell, "LEFT", 6, 0)
 		fs:SetPoint("RIGHT", cell, "RIGHT", -6, 0)
 		cell.Text = fs
 
 		if i == 1 then
-			local clock = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			local clock = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 			clock:SetWordWrap(false)
 			clock:SetJustifyH("RIGHT")
 			clock:SetPoint("RIGHT", cell, "RIGHT", -6, 0)
@@ -711,8 +711,8 @@ local function CreateTableRow(row)
 			bagIcon:Hide()
 			cell.BagIcon = bagIcon
 
-			local bagText = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-			bagText:SetSize(24, 18)
+			local bagText = cell:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+			bagText:SetSize(28, 18)
 			bagText:SetPoint("LEFT", bagIcon, "RIGHT", 2, 0)
 			bagText:SetJustifyH("LEFT")
 			cell.BagText = bagText
@@ -1477,7 +1477,7 @@ local function CreateMainWindow()
 	-- Sticky sortable column header bar inside Inset
 	local inset = f.Inset
 	local headerBar = CreateFrame("Frame", nil, inset)
-	headerBar:SetHeight(24)
+	headerBar:SetHeight(26)
 	headerBar:SetPoint("TOPLEFT", inset, "TOPLEFT", 4, -4)
 	headerBar:SetPoint("TOPRIGHT", inset, "TOPRIGHT", -24, -4)
 
@@ -1496,10 +1496,10 @@ local function CreateMainWindow()
 
 	for i = 1, 7 do
 		local hBtn = CreateFrame("Button", nil, headerBar)
-		hBtn:SetHeight(24)
+		hBtn:SetHeight(26)
 		hBtn:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 
-		local text = hBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		local text = hBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		text:SetPoint("LEFT", hBtn, "LEFT", 6, 0)
 		text:SetPoint("RIGHT", hBtn, "RIGHT", -6, 0)
 		text:SetWordWrap(false)

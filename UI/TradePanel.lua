@@ -8,13 +8,13 @@ local Compat = ns.Compat
 
 local TRADE_OFFSET_X = -5 -- aligns DefaultPanelTemplate left border (x=-8) with TradeFrame PortraitFrameTemplate (x=-13)
 local TRADE_AREA_WIDTH = 349 -- 344 (TradeFrame) - TRADE_OFFSET_X
-local HISTORY_PANE_WIDTH = 356
+local HISTORY_PANE_WIDTH = 380
 local RAIL_PANE_WIDTH = 40
 local FOOTER_HEIGHT = 34
 local EXPANDED_TOTAL_WIDTH = TRADE_AREA_WIDTH + HISTORY_PANE_WIDTH
 local COLLAPSED_TOTAL_WIDTH = TRADE_AREA_WIDTH + RAIL_PANE_WIDTH
-local SCROLL_WIDTH = 304
-local CARD_WIDTH = 298
+local SCROLL_WIDTH = 328
+local CARD_WIDTH = 322
 local CARD_GAP = 6
 local MINI_SLOT_SIZE = 34
 local MINI_SLOT_GAP = 5
@@ -301,7 +301,7 @@ local function CreateMiniCheckbox(parent, labelText)
 	check:Hide()
 	btn.Check = check
 
-	local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	text:SetPoint("LEFT", box, "RIGHT", 5, 0)
 	text:SetWordWrap(false)
 	text:SetText(labelText)
@@ -412,7 +412,7 @@ end
 local function CreateOfferMiniBox(card, sideKey)
 	local isGive = sideKey == "give"
 	local box = CreateFrame("Button", nil, card, "BackdropTemplate")
-	box:SetHeight(23)
+	box:SetHeight(25)
 	box:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
 		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -422,7 +422,7 @@ local function CreateOfferMiniBox(card, sideKey)
 	box:SetBackdropColor(0.06, 0.07, 0.09, 0.88)
 	box:SetBackdropBorderColor(0.20, 0.22, 0.27, 0.85)
 
-	local label = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local label = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	label:SetPoint("LEFT", box, "LEFT", 5, 0)
 	label:SetText(isGive and ns.L.UI_TP_GIVE or ns.L.UI_TP_RECV)
 	if isGive then
@@ -438,12 +438,12 @@ local function CreateOfferMiniBox(card, sideKey)
 	bagIcon:SetPoint("LEFT", label, "RIGHT", 4, 0)
 	box.BagIcon = bagIcon
 
-	local bagCount = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local bagCount = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	bagCount:SetPoint("LEFT", bagIcon, "RIGHT", 2, 0)
 	bagCount:SetWordWrap(false)
 	box.BagCount = bagCount
 
-	local goldText = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local goldText = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	goldText:SetPoint("LEFT", bagCount, "RIGHT", 2, 0)
 	goldText:SetPoint("RIGHT", box, "RIGHT", -5, 0)
 	goldText:SetJustifyH("RIGHT")
@@ -499,18 +499,18 @@ local function CreateTradeCard(parent)
 	card.Accent = accent
 
 	-- Header Row: Date/Clock + optional Alt badge (left) | Status badge + Chevron (right)
-	local dateText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local dateText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	dateText:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -7)
 	dateText:SetWordWrap(false)
 	card.DateText = dateText
 
-	local clockText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local clockText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	clockText:SetPoint("LEFT", dateText, "RIGHT", 5, 0)
 	clockText:SetTextColor(0.54, 0.57, 0.62)
 	clockText:SetWordWrap(false)
 	card.ClockText = clockText
 
-	local altBadge = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local altBadge = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	altBadge:SetPoint("LEFT", clockText, "RIGHT", 6, 0)
 	altBadge:SetTextColor(0.80, 0.74, 0.60)
 	altBadge:SetWordWrap(false)
@@ -520,10 +520,10 @@ local function CreateTradeCard(parent)
 	local chevron = card:CreateTexture(nil, "ARTWORK")
 	chevron:SetAtlas("auctionhouse-ui-sortarrow", false)
 	chevron:SetSize(9, 9)
-	chevron:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -9)
+	chevron:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -10)
 	card.Chevron = chevron
 
-	local statusText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local statusText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	statusText:SetPoint("RIGHT", chevron, "LEFT", -6, 0)
 	statusText:SetWordWrap(false)
 	card.StatusText = statusText
@@ -537,18 +537,18 @@ local function CreateTradeCard(parent)
 	local halfW = math.floor((CARD_WIDTH - 22) / 2)
 	local giveBox = CreateOfferMiniBox(card, "give")
 	giveBox:SetWidth(halfW)
-	giveBox:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -26)
+	giveBox:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -28)
 	card.GiveBox = giveBox
 
 	local recvBox = CreateOfferMiniBox(card, "recv")
 	recvBox:SetWidth(halfW)
-	recvBox:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -26)
+	recvBox:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -28)
 	card.RecvBox = recvBox
 
 	-- Expanded Details Area
 	local exp = CreateFrame("Frame", nil, card)
-	exp:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -54)
-	exp:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -54)
+	exp:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -58)
+	exp:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -58)
 	exp:Hide()
 	card.Expanded = exp
 
@@ -558,38 +558,38 @@ local function CreateTradeCard(parent)
 	divider:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, 0)
 	divider:SetColorTexture(0.32, 0.28, 0.22, 0.7)
 
-	local charLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local charLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	charLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -6)
 	charLabel:SetTextColor(0.56, 0.58, 0.63)
 	charLabel:SetText(L.UI_TP_CHAR)
 
-	local charText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local charText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	charText:SetPoint("LEFT", charLabel, "RIGHT", 6, 0)
 	charText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
 	charText:SetJustifyH("RIGHT")
 	charText:SetWordWrap(false)
 	exp.CharText = charText
 
-	local zoneLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	zoneLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -21)
+	local zoneLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	zoneLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -24)
 	zoneLabel:SetTextColor(0.56, 0.58, 0.63)
 	zoneLabel:SetText(L.UI_TP_ZONE)
 
-	local zoneText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local zoneText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	zoneText:SetPoint("LEFT", zoneLabel, "RIGHT", 6, 0)
 	zoneText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
 	zoneText:SetJustifyH("RIGHT")
 	zoneText:SetWordWrap(false)
 	exp.ZoneText = zoneText
 
-	local reasonLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	reasonLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -36)
+	local reasonLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	reasonLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -42)
 	reasonLabel:SetTextColor(0.56, 0.58, 0.63)
 	reasonLabel:SetText(L.UI_COL_REASON .. ":")
 	reasonLabel:Hide()
 	exp.ReasonLabel = reasonLabel
 
-	local reasonText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local reasonText = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	reasonText:SetPoint("LEFT", reasonLabel, "RIGHT", 6, 0)
 	reasonText:SetPoint("RIGHT", exp, "RIGHT", 0, 0)
 	reasonText:SetJustifyH("RIGHT")
@@ -598,17 +598,17 @@ local function CreateTradeCard(parent)
 	reasonText:Hide()
 	exp.ReasonText = reasonText
 
-	local exactLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local exactLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	exactLabel:SetTextColor(0.56, 0.58, 0.63)
 	exactLabel:SetText(L.UI_TP_EXACT_GOLD)
 	exp.ExactLabel = exactLabel
 
-	local exactValue = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local exactValue = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	exactValue:SetJustifyH("RIGHT")
 	exactValue:SetWordWrap(false)
 	exp.ExactValue = exactValue
 
-	local giveItemsLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local giveItemsLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	giveItemsLabel:SetTextColor(0.95, 0.78, 0.41)
 	giveItemsLabel:Hide()
 	exp.GiveItemsLabel = giveItemsLabel
@@ -620,7 +620,7 @@ local function CreateTradeCard(parent)
 		exp.GiveSlots[i] = slot
 	end
 
-	local recvItemsLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local recvItemsLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	recvItemsLabel:SetTextColor(0.42, 0.83, 0.90)
 	recvItemsLabel:Hide()
 	exp.RecvItemsLabel = recvItemsLabel
@@ -746,8 +746,8 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 
 	if not isExpanded then
 		card.Expanded:Hide()
-		card:SetHeight(56)
-		return 56
+		card:SetHeight(60)
+		return 60
 	end
 
 	local exp = card.Expanded
@@ -756,13 +756,13 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 	exp.CharText:SetText(UIFormat.FormatEntity(entry.player, false, false))
 	exp.ZoneText:SetText((entry.zone and entry.zone ~= "") and entry.zone or "--")
 
-	local y = 37
+	local y = 43
 	local reasonText = isVoid and UIFormat.GetTradeReasonText(entry.reason) or nil
 	if reasonText then
 		exp.ReasonLabel:Show()
 		exp.ReasonText:SetText(reasonText)
 		exp.ReasonText:Show()
-		y = y + 15
+		y = y + 18
 	else
 		exp.ReasonLabel:Hide()
 		exp.ReasonText:Hide()
@@ -777,7 +777,7 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 		"|cffd4a259G:|r " .. UIFormat.FormatMoneyExact(entry.playerMoney or 0, false)
 		.. "  |cff4a4e58|||r  |cff5cc4d6R:|r " .. UIFormat.FormatMoneyExact(entry.targetMoney or 0, false)
 	)
-	y = y + 18
+	y = y + 26
 
 	-- Gave items row
 	if #giveItems > 0 then
@@ -785,7 +785,7 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 		exp.GiveItemsLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -y)
 		exp.GiveItemsLabel:SetText(string.format(L.UI_TP_GAVE_ITEMS, #giveItems))
 		exp.GiveItemsLabel:Show()
-		y = y + 15
+		y = y + 20
 
 		for i = 1, 6 do
 			local slot = exp.GiveSlots[i]
@@ -811,7 +811,7 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 		exp.RecvItemsLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -y)
 		exp.RecvItemsLabel:SetText(string.format(L.UI_TP_RECV_ITEMS, #recvItems))
 		exp.RecvItemsLabel:Show()
-		y = y + 15
+		y = y + 20
 
 		for i = 1, 6 do
 			local slot = exp.RecvSlots[i]
@@ -836,7 +836,7 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 	y = y + 26
 
 	exp:SetHeight(y)
-	local totalH = 54 + y + 6
+	local totalH = 58 + y + 6
 	card:SetHeight(totalH)
 	return totalH
 end
@@ -1023,7 +1023,7 @@ local function CreateTradePanel()
 	railBadge:SetBackdropColor(0.10, 0.11, 0.14, 0.92)
 	railBadge:SetBackdropBorderColor(0.48, 0.44, 0.36, 0.95)
 
-	local railCount = railBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local railCount = railBadge:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	railCount:SetPoint("CENTER", railBadge, "CENTER", 0, 0)
 	railCount:SetTextColor(1, 0.82, 0)
 	f.RailCountText = railCount
@@ -1043,16 +1043,16 @@ local function CreateTradePanel()
 	local topArea = CreateFrame("Frame", nil, body)
 	topArea:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -4)
 	topArea:SetPoint("TOPRIGHT", body, "TOPRIGHT", -12, -4)
-	topArea:SetHeight(50)
+	topArea:SetHeight(52)
 	f.TopArea = topArea
 
-	local withLabel = topArea:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	withLabel:SetPoint("LEFT", topArea, "TOPLEFT", 0, -9)
+	local withLabel = topArea:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	withLabel:SetPoint("LEFT", topArea, "TOPLEFT", 0, -10)
 	withLabel:SetTextColor(0.55, 0.58, 0.63)
 	withLabel:SetText(L.UI_TP_WITH)
 
 	local lastPill = CreateFrame("Frame", nil, topArea, "BackdropTemplate")
-	lastPill:SetHeight(18)
+	lastPill:SetHeight(20)
 	lastPill:SetPoint("TOPRIGHT", topArea, "TOPRIGHT", 0, 0)
 	lastPill:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -1062,13 +1062,13 @@ local function CreateTradePanel()
 	})
 	lastPill:SetBackdropColor(0.07, 0.08, 0.10, 0.92)
 	lastPill:SetBackdropBorderColor(0.32, 0.29, 0.24, 0.9)
-	local lastPillText = lastPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local lastPillText = lastPill:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	lastPillText:SetPoint("CENTER", lastPill, "CENTER", 0, 0)
 	lastPillText:SetTextColor(0.72, 0.70, 0.65)
 	lastPill.Text = lastPillText
 	f.LastPill = lastPill
 
-	local targetNameText = topArea:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local targetNameText = topArea:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	targetNameText:SetPoint("LEFT", withLabel, "RIGHT", 5, 0)
 	targetNameText:SetPoint("RIGHT", lastPill, "LEFT", -6, 0)
 	targetNameText:SetJustifyH("LEFT")
@@ -1077,9 +1077,9 @@ local function CreateTradePanel()
 
 	-- Recent-trade duplicate-payout heads-up strip (hidden unless recent completed trade <= 30m)
 	local recentAlert = CreateFrame("Frame", nil, topArea, "BackdropTemplate")
-	recentAlert:SetHeight(24)
-	recentAlert:SetPoint("TOPLEFT", topArea, "TOPLEFT", 0, -22)
-	recentAlert:SetPoint("TOPRIGHT", topArea, "TOPRIGHT", 0, -22)
+	recentAlert:SetHeight(26)
+	recentAlert:SetPoint("TOPLEFT", topArea, "TOPLEFT", 0, -24)
+	recentAlert:SetPoint("TOPRIGHT", topArea, "TOPRIGHT", 0, -24)
 	recentAlert:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
 		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -1095,7 +1095,7 @@ local function CreateTradePanel()
 	alertIcon:SetSize(13, 13)
 	alertIcon:SetPoint("LEFT", recentAlert, "LEFT", 7, 0)
 
-	local alertText = recentAlert:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local alertText = recentAlert:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	alertText:SetPoint("LEFT", alertIcon, "RIGHT", 5, 0)
 	alertText:SetPoint("RIGHT", recentAlert, "RIGHT", -6, 0)
 	alertText:SetJustifyH("LEFT")
@@ -1184,9 +1184,9 @@ local function CreateTradePanel()
 	emptyTitle:SetPoint("TOP", emptyIcon, "BOTTOM", 0, -8)
 	empty.Title = emptyTitle
 
-	local emptyDesc = empty:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local emptyDesc = empty:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	emptyDesc:SetPoint("TOP", emptyTitle, "BOTTOM", 0, -5)
-	emptyDesc:SetWidth(240)
+	emptyDesc:SetWidth(260)
 	emptyDesc:SetJustifyH("CENTER")
 	emptyDesc:SetWordWrap(true)
 	emptyDesc:SetTextColor(0.62, 0.64, 0.69)
@@ -1292,13 +1292,13 @@ local function CreateTradePanel()
 	footerSep:SetPoint("LEFT", footerSummary, "LEFT", 0, 0)
 	footerSep:SetColorTexture(0.38, 0.34, 0.26, 0.55)
 
-	local countText = footerSummary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local countText = footerSummary:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	countText:SetPoint("LEFT", footerSummary, "LEFT", 10, 0)
 	countText:SetTextColor(0.62, 0.64, 0.69)
 	f.FooterCount = countText
 
 	local goldToggle = CreateFrame("Button", nil, footerSummary, "BackdropTemplate")
-	goldToggle:SetHeight(20)
+	goldToggle:SetHeight(22)
 	goldToggle:SetPoint("RIGHT", footerSummary, "RIGHT", -2, 0)
 	goldToggle:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -1309,7 +1309,7 @@ local function CreateTradePanel()
 	goldToggle:SetBackdropColor(0.06, 0.07, 0.09, 0.92)
 	goldToggle:SetBackdropBorderColor(0.42, 0.35, 0.23, 0.85)
 
-	local goldToggleText = goldToggle:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local goldToggleText = goldToggle:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	goldToggleText:SetPoint("CENTER", goldToggle, "CENTER", 0, 0)
 	goldToggle.Text = goldToggleText
 
@@ -1457,16 +1457,16 @@ function TradePanel:Refresh(animateSegments)
 			end
 			f.RecentAlert.Text:SetText(msg)
 			f.RecentAlert:Show()
-			f.TopArea:SetHeight(76)
+			f.TopArea:SetHeight(80)
 		else
 			f.RecentAlert:Hide()
-			f.TopArea:SetHeight(48)
+			f.TopArea:SetHeight(52)
 		end
 	end
 
 	if activeTargetRestricted then
 		f.RecentAlert:Hide()
-		f.TopArea:SetHeight(48)
+		f.TopArea:SetHeight(52)
 	end
 
 	f.LastPill:SetWidth(math.max(66, math.ceil(f.LastPill.Text:GetStringWidth()) + 14))
