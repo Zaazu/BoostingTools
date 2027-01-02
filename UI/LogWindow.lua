@@ -670,8 +670,9 @@ local function CreateTableRow(row)
 
 	row.Cells = {}
 	for i = 1, 7 do
+		local isTimeCol = (i == 1)
 		local isAttachCol = (i == 6 or i == 7)
-		local cell = CreateFrame(isAttachCol and "Button" or "Frame", nil, row)
+		local cell = CreateFrame((isTimeCol or isAttachCol) and "Button" or "Frame", nil, row)
 		cell:SetHeight(ROW_HEIGHT)
 
 		local fs = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -691,6 +692,24 @@ local function CreateTableRow(row)
 			fs:SetPoint("LEFT", cell, "LEFT", 6, 0)
 			fs:SetPoint("RIGHT", clock, "LEFT", -4, 0)
 			fs:SetJustifyH("LEFT")
+
+			cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			cell:SetScript("OnEnter", function(self)
+				row.HoverBg:Show()
+				if row.entry and row.entry.timestamp then
+					GameTooltip:SetOwner(self, "ANCHOR_TOP")
+					GameTooltip:SetText(UIFormat.FormatRelativeAgo(row.entry.timestamp), 1, 0.82, 0)
+					GameTooltip:AddLine(UIFormat.FormatFullTimestamp(row.entry.timestamp), 0.72, 0.74, 0.78)
+					GameTooltip:Show()
+				end
+			end)
+			cell:SetScript("OnLeave", function()
+				row.HoverBg:Hide()
+				GameTooltip:Hide()
+			end)
+			cell:SetScript("OnClick", function(_, button)
+				HandleRowClick(row, button)
+			end)
 		elseif i == 2 then
 			local badgeIcon = cell:CreateTexture(nil, "ARTWORK")
 			badgeIcon:SetPoint("LEFT", cell, "LEFT", 6, 0)

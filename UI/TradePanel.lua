@@ -45,6 +45,7 @@ local activeTargetName = ""
 local activeTargetRestricted = false
 local expandedTradeId = nil
 local previewMode = false
+local previewTrades = nil
 local lastFilteredTrades = {}
 local lastAccounting = nil
 
@@ -79,18 +80,7 @@ local function PluralTradeWord(count)
 end
 
 local function FormatRelativeAgo(ts, now)
-	local L = ns.L
-	local diff = math.max(0, (now or Compat.GetServerTime()) - (ts or 0))
-	if diff < 60 then
-		return L.UI_TP_AGO_JUST_NOW
-	elseif diff < 3600 then
-		return string.format(L.UI_TP_AGO_MIN, math.floor(diff / 60))
-	elseif diff < 86400 then
-		return string.format(L.UI_TP_AGO_HOUR, math.floor(diff / 3600))
-	elseif diff < 86400 * 30 then
-		return string.format(L.UI_TP_AGO_DAY, math.floor(diff / 86400))
-	end
-	return string.format(L.UI_TP_AGO_MONTH, math.floor(diff / (86400 * 30)))
+	return UIFormat.FormatRelativeAgo(ts, now)
 end
 
 local function HandleItemClick(item)
@@ -228,7 +218,7 @@ local function QueryTargetTrades()
 	local tfWindow = TIMEFRAME_SECONDS[settings.timeframe]
 	local currentPlayerKey = NormalizeNameKey(Compat:GetPlayerFullName())
 
-	local allTrades = ns.Store:GetTrades()
+	local allTrades = (previewMode and type(previewTrades) == "table") and previewTrades or ns.Store:GetTrades()
 	local allForTarget = {}
 	local filtered = {}
 
@@ -510,6 +500,44 @@ local function CreateTradeCard(parent)
 	clockText:SetWordWrap(false)
 	card.ClockText = clockText
 
+	local timeHit = CreateFrame("Button", nil, card)
+	timeHit:SetPoint("TOPLEFT", dateText, "TOPLEFT", -2, 2)
+	timeHit:SetPoint("BOTTOMRIGHT", clockText, "BOTTOMRIGHT", 2, -2)
+	timeHit:SetScript("OnEnter", function(self)
+		if not card.isExpanded then
+			card:SetBackdropColor(0.11, 0.13, 0.17, 0.96)
+			card:SetBackdropBorderColor(0.42, 0.35, 0.24, 0.95)
+			card:SetAlpha(1.0)
+		end
+		if card.entry and card.entry.timestamp then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText(FormatRelativeAgo(card.entry.timestamp), 1, 0.82, 0)
+			GameTooltip:AddLine(UIFormat.FormatFullTimestamp(card.entry.timestamp), 0.72, 0.74, 0.78)
+			GameTooltip:Show()
+		end
+	end)
+	timeHit:SetScript("OnLeave", function()
+		if not card.isExpanded then
+			card:SetBackdropColor(0.08, 0.09, 0.12, 0.94)
+			card:SetBackdropBorderColor(0.20, 0.22, 0.27, 0.88)
+			card:SetAlpha(card.isVoid and 0.82 or 1.0)
+		end
+		GameTooltip:Hide()
+	end)
+	timeHit:SetScript("OnClick", function()
+		if not card.entry then
+			return
+		end
+		if expandedTradeId == card.entry.id then
+			expandedTradeId = nil
+		else
+			expandedTradeId = card.entry.id
+		end
+		GameTooltip:Hide()
+		TradePanel:Refresh()
+	end)
+	card.TimeHit = timeHit
+
 	local altBadge = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	altBadge:SetPoint("LEFT", clockText, "RIGHT", 6, 0)
 	altBadge:SetTextColor(0.80, 0.74, 0.60)
@@ -598,15 +626,17 @@ local function CreateTradeCard(parent)
 	reasonText:Hide()
 	exp.ReasonText = reasonText
 
-	local exactLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	exactLabel:SetTextColor(0.56, 0.58, 0.63)
-	exactLabel:SetText(L.UI_TP_EXACT_GOLD)
-	exp.ExactLabel = exactLabel
+	local gaveGoldValue = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	gaveGoldValue:SetJustifyH("RIGHT")
+	gaveGoldValue:SetWordWrap(false)
+	gaveGoldValue:Hide()
+	exp.GaveGoldValue = gaveGoldValue
 
-	local exactValue = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	exactValue:SetJustifyH("RIGHT")
-	exactValue:SetWordWrap(false)
-	exp.ExactValue = exactValue
+	local recvGoldValue = exp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	recvGoldValue:SetJustifyH("RIGHT")
+	recvGoldValue:SetWordWrap(false)
+	recvGoldValue:Hide()
+	exp.RecvGoldValue = recvGoldValue
 
 	local giveItemsLabel = exp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	giveItemsLabel:SetTextColor(0.95, 0.78, 0.41)
@@ -690,7 +720,7 @@ local function BindOfferMiniBox(box, items, money, isVoid)
 	box.BagIcon:Show()
 	box.BagCount:Show()
 
-	local goldStr = UIFormat.FormatMoneyRounded(money, false)
+	local goldStr = UIFormat.FormatMoneyCompact(money, false)
 	if isVoid and (money or 0) > 0 then
 		box.GoldText:SetAlpha(0.65)
 	else
@@ -768,64 +798,96 @@ local function BindTradeCard(card, entry, showAltBadge, currentPlayerKey)
 		exp.ReasonText:Hide()
 	end
 
-	exp.ExactLabel:ClearAllPoints()
-	exp.ExactLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -y)
+	local playerMoney = entry.playerMoney or 0
+	local targetMoney = entry.targetMoney or 0
+	local showGiveSection = #giveItems > 0 or playerMoney > 0
+	local showRecvSection = #recvItems > 0 or targetMoney > 0
 
-	exp.ExactValue:ClearAllPoints()
-	exp.ExactValue:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, -y)
-	exp.ExactValue:SetText(
-		"|cffd4a259G:|r " .. UIFormat.FormatMoneyExact(entry.playerMoney or 0, false)
-		.. "  |cff4a4e58|||r  |cff5cc4d6R:|r " .. UIFormat.FormatMoneyExact(entry.targetMoney or 0, false)
-	)
-	y = y + 26
+	if showGiveSection or showRecvSection then
+		y = y + 6
+	end
 
-	-- Gave items row
-	if #giveItems > 0 then
+	-- Gave section (header + exact gold + items row)
+	if showGiveSection then
 		exp.GiveItemsLabel:ClearAllPoints()
 		exp.GiveItemsLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -y)
-		exp.GiveItemsLabel:SetText(string.format(L.UI_TP_GAVE_ITEMS, #giveItems))
+		exp.GiveItemsLabel:SetText(#giveItems > 0 and string.format(L.UI_TP_GAVE_ITEMS, #giveItems) or L.UI_TP_GAVE_SECTION)
 		exp.GiveItemsLabel:Show()
-		y = y + 20
 
-		for i = 1, 6 do
-			local slot = exp.GiveSlots[i]
-			if giveItems[i] then
-				slot:ClearAllPoints()
-				slot:SetPoint("TOPLEFT", exp, "TOPLEFT", (i - 1) * (MINI_SLOT_SIZE + MINI_SLOT_GAP), -y)
-				BindMiniItemSlot(slot, giveItems[i])
-			else
-				slot:Hide()
-			end
+		if playerMoney > 0 then
+			exp.GaveGoldValue:ClearAllPoints()
+			exp.GaveGoldValue:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, -y)
+			exp.GaveGoldValue:SetText(UIFormat.FormatMoneyExact(playerMoney, false))
+			exp.GaveGoldValue:Show()
+		else
+			exp.GaveGoldValue:Hide()
 		end
-		y = y + MINI_SLOT_SIZE + 8
+
+		if #giveItems > 0 then
+			y = y + 20
+			for i = 1, 6 do
+				local slot = exp.GiveSlots[i]
+				if giveItems[i] then
+					slot:ClearAllPoints()
+					slot:SetPoint("TOPLEFT", exp, "TOPLEFT", (i - 1) * (MINI_SLOT_SIZE + MINI_SLOT_GAP), -y)
+					BindMiniItemSlot(slot, giveItems[i])
+				else
+					slot:Hide()
+				end
+			end
+			y = y + MINI_SLOT_SIZE + 8
+		else
+			for i = 1, 6 do
+				exp.GiveSlots[i]:Hide()
+			end
+			y = y + 22
+		end
 	else
 		exp.GiveItemsLabel:Hide()
+		exp.GaveGoldValue:Hide()
 		for i = 1, 6 do
 			exp.GiveSlots[i]:Hide()
 		end
 	end
 
-	-- Received items row
-	if #recvItems > 0 then
+	-- Received section (header + exact gold + items row)
+	if showRecvSection then
 		exp.RecvItemsLabel:ClearAllPoints()
 		exp.RecvItemsLabel:SetPoint("TOPLEFT", exp, "TOPLEFT", 0, -y)
-		exp.RecvItemsLabel:SetText(string.format(L.UI_TP_RECV_ITEMS, #recvItems))
+		exp.RecvItemsLabel:SetText(#recvItems > 0 and string.format(L.UI_TP_RECV_ITEMS, #recvItems) or L.UI_TP_RECV_SECTION)
 		exp.RecvItemsLabel:Show()
-		y = y + 20
 
-		for i = 1, 6 do
-			local slot = exp.RecvSlots[i]
-			if recvItems[i] then
-				slot:ClearAllPoints()
-				slot:SetPoint("TOPLEFT", exp, "TOPLEFT", (i - 1) * (MINI_SLOT_SIZE + MINI_SLOT_GAP), -y)
-				BindMiniItemSlot(slot, recvItems[i])
-			else
-				slot:Hide()
-			end
+		if targetMoney > 0 then
+			exp.RecvGoldValue:ClearAllPoints()
+			exp.RecvGoldValue:SetPoint("TOPRIGHT", exp, "TOPRIGHT", 0, -y)
+			exp.RecvGoldValue:SetText(UIFormat.FormatMoneyExact(targetMoney, false))
+			exp.RecvGoldValue:Show()
+		else
+			exp.RecvGoldValue:Hide()
 		end
-		y = y + MINI_SLOT_SIZE + 8
+
+		if #recvItems > 0 then
+			y = y + 20
+			for i = 1, 6 do
+				local slot = exp.RecvSlots[i]
+				if recvItems[i] then
+					slot:ClearAllPoints()
+					slot:SetPoint("TOPLEFT", exp, "TOPLEFT", (i - 1) * (MINI_SLOT_SIZE + MINI_SLOT_GAP), -y)
+					BindMiniItemSlot(slot, recvItems[i])
+				else
+					slot:Hide()
+				end
+			end
+			y = y + MINI_SLOT_SIZE + 8
+		else
+			for i = 1, 6 do
+				exp.RecvSlots[i]:Hide()
+			end
+			y = y + 22
+		end
 	else
 		exp.RecvItemsLabel:Hide()
+		exp.RecvGoldValue:Hide()
 		for i = 1, 6 do
 			exp.RecvSlots[i]:Hide()
 		end
@@ -1350,17 +1412,17 @@ local function UpdateFooterGold(stats)
 
 	if settings.goldMode == "inout" then
 		btn.Text:SetText(
-			"|cff5de084+|r" .. UIFormat.FormatMoneyExact(stats.inCopper, false)
+			"|cff5de084+|r" .. UIFormat.FormatMoneyCompact(stats.inCopper, false)
 			.. "  |cff4c505a|||r  "
-			.. "|cffff7c75-|r" .. UIFormat.FormatMoneyExact(stats.outCopper, false)
+			.. "|cffff7c75-|r" .. UIFormat.FormatMoneyCompact(stats.outCopper, false)
 		)
 	else
 		local net = stats.netCopper
 		local sign = net > 0 and "|cff5de084+|r" or (net < 0 and "|cffff7c75-|r" or "")
-		btn.Text:SetText("|cffb89f68" .. L.UI_FOOTER_NET .. "|r " .. sign .. UIFormat.FormatMoneyExact(math.abs(net), false))
+		btn.Text:SetText("|cffb89f68" .. L.UI_FOOTER_NET .. "|r " .. sign .. UIFormat.FormatMoneyCompact(math.abs(net), false))
 	end
 
-	btn:SetWidth(math.max(96, math.min(220, math.ceil(btn.Text:GetStringWidth()) + 16)))
+	btn:SetWidth(math.max(96, math.min(240, math.ceil(btn.Text:GetStringWidth()) + 16)))
 end
 
 local function IsPanelActive()
@@ -1449,9 +1511,9 @@ function TradePanel:Refresh(animateSegments)
 			local ago = FormatRelativeAgo(latestCompleted.timestamp, now)
 			local msg
 			if (latestCompleted.playerMoney or 0) > 0 then
-				msg = string.format(L.UI_TP_RECENT_GAVE, ago, UIFormat.FormatMoneyPlain(latestCompleted.playerMoney))
+				msg = string.format(L.UI_TP_RECENT_GAVE, ago, UIFormat.FormatMoneyWholePlain(latestCompleted.playerMoney))
 			elseif (latestCompleted.targetMoney or 0) > 0 then
-				msg = string.format(L.UI_TP_RECENT_RECV, ago, UIFormat.FormatMoneyPlain(latestCompleted.targetMoney))
+				msg = string.format(L.UI_TP_RECENT_RECV, ago, UIFormat.FormatMoneyWholePlain(latestCompleted.targetMoney))
 			else
 				msg = string.format(L.UI_TP_RECENT_ITEMS, ago)
 			end
@@ -1549,6 +1611,7 @@ end
 
 function TradePanel:ShowForCurrentTrade()
 	previewMode = false
+	previewTrades = nil
 	local tradeSettings = ns.DB:GetTradeSettings()
 	if not tradeSettings.showQuickPanel then
 		self:Hide()
@@ -1578,11 +1641,12 @@ function TradePanel:ShowForCurrentTrade()
 	self:Refresh()
 end
 
-function TradePanel:ShowPreview(targetName, restricted)
+function TradePanel:ShowPreview(targetName, restricted, mockTrades, autoExpandId)
 	previewMode = true
+	previewTrades = type(mockTrades) == "table" and mockTrades or nil
 	activeTargetName = type(targetName) == "string" and targetName or ""
 	activeTargetRestricted = restricted == true
-	expandedTradeId = nil
+	expandedTradeId = autoExpandId
 
 	local tradeSettings = ns.DB:GetTradeSettings()
 	if not tradeSettings.showQuickPanel then
@@ -1604,6 +1668,7 @@ end
 
 function TradePanel:Hide()
 	previewMode = false
+	previewTrades = nil
 	if panelFrame then
 		panelFrame:Hide()
 	end

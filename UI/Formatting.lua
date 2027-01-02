@@ -101,6 +101,25 @@ function UIFormat.FormatFullTimestamp(timestamp)
 	return date("%Y/%m/%d %H:%M:%S (%a)", timestamp)
 end
 
+function UIFormat.FormatRelativeAgo(timestamp, now)
+	local L = ns.L
+	if type(timestamp) ~= "number" or timestamp <= 0 then
+		return "--"
+	end
+	local current = now or (ns.Compat and ns.Compat.GetServerTime()) or time()
+	local diff = math.max(0, current - timestamp)
+	if diff < 60 then
+		return L.UI_TP_AGO_JUST_NOW
+	elseif diff < 3600 then
+		return string.format(L.UI_TP_AGO_MIN, math.floor(diff / 60))
+	elseif diff < 86400 then
+		return string.format(L.UI_TP_AGO_HOUR, math.floor(diff / 3600))
+	elseif diff < 86400 * 30 then
+		return string.format(L.UI_TP_AGO_DAY, math.floor(diff / 86400))
+	end
+	return string.format(L.UI_TP_AGO_MONTH, math.floor(diff / (86400 * 30)))
+end
+
 --- Rounded whole-gold for fast table scanning (~ suffix whenever rounded)
 function UIFormat.FormatMoneyRounded(copperTotal, isCOD)
 	local absCopper = math.abs(math.floor((copperTotal or 0) + 0.5))
@@ -115,6 +134,31 @@ function UIFormat.FormatMoneyRounded(copperTotal, isCOD)
 	local tilde = remainder ~= 0 and "|cffb89b62~|r" or ""
 
 	return codPrefix .. "|cfff3e3b5" .. FormatThousands(roundedGold) .. "|r" .. tilde .. GOLD_ICON
+end
+
+--- Compact gold for narrow pills/mini-boxes: abbreviates >= 1,000g in thousands (e.g. "1.5k", "250k", "2500k", "9999k")
+function UIFormat.FormatMoneyCompact(copperTotal, isCOD)
+	local absCopper = math.abs(math.floor((copperTotal or 0) + 0.5))
+	local codPrefix = isCOD and "|cffff5555[CoD]|r " or ""
+
+	if absCopper == 0 then
+		return codPrefix .. "|cff70747e0|r" .. GOLD_ICON_DIM
+	end
+	if absCopper < 10000 then
+		return UIFormat.FormatMoneyExact(absCopper, isCOD)
+	end
+
+	local wholeGold = math.floor(absCopper / 10000)
+	if wholeGold >= 100000 then
+		local thousands = math.floor(wholeGold / 1000)
+		return codPrefix .. "|cfff3e3b5" .. tostring(thousands) .. "k|r" .. GOLD_ICON
+	elseif wholeGold >= 1000 then
+		local tenths = math.floor(wholeGold / 100)
+		local formatted = string.format("%.1f", tenths / 10):gsub("%.0$", "")
+		return codPrefix .. "|cfff3e3b5" .. formatted .. "k|r" .. GOLD_ICON
+	end
+
+	return UIFormat.FormatMoneyRounded(absCopper, isCOD)
 end
 
 --- Exact g/s/c with native coin icons for popout, tooltip, and footer
@@ -166,6 +210,15 @@ function UIFormat.FormatMoneyPlain(copperTotal)
 		parts[#parts + 1] = tostring(c) .. "c"
 	end
 	return table.concat(parts, " ")
+end
+
+--- Whole-gold plain text for compact alerts (falls back to exact s/c under 1g)
+function UIFormat.FormatMoneyWholePlain(copperTotal)
+	local absCopper = math.abs(math.floor((copperTotal or 0) + 0.5))
+	if absCopper >= 10000 then
+		return FormatThousands(math.floor(absCopper / 10000)) .. "g"
+	end
+	return UIFormat.FormatMoneyPlain(absCopper)
 end
 
 --- Renders player name cleanly (no class color) with dimmed -Realm, or muted NPC + [NPC] tag

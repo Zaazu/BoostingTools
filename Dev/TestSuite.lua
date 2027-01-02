@@ -7,17 +7,26 @@ local openedTradeFrame = false
 local tradeHideHooked = false
 
 local SAMPLE_PLAYER_ITEMS = {
-	{ name = "Tempered Potion", count = 20, quality = 3, itemID = 212265, fallbackIcon = "Interface\\Icons\\INV_Potion_93" },
-	{ name = "Flask of Alchemical Chaos", count = 5, quality = 3, itemID = 212283, fallbackIcon = "Interface\\Icons\\INV_Alchemy_Elixir_05" },
-	{ name = "Algari Mana Oil", count = 2, quality = 2, itemID = 224107, fallbackIcon = "Interface\\Icons\\INV_Potion_104" },
+	{ name = "Tempered Potion", count = 200, quality = 3, itemID = 212265, fallbackIcon = "Interface\\Icons\\INV_Potion_93" },
+	{ name = "Flask of Alchemical Chaos", count = 20, quality = 3, itemID = 212283, fallbackIcon = "Interface\\Icons\\INV_Alchemy_Elixir_05" },
+	{ name = "Algari Mana Oil", count = 10, quality = 2, itemID = 224107, fallbackIcon = "Interface\\Icons\\INV_Potion_104" },
+	{ name = "Cavedweller's Delight", count = 200, quality = 1, itemID = 212244, fallbackIcon = "Interface\\Icons\\INV_Potion_54" },
+	{ name = "Authority of Radiant Power", count = 5, quality = 4, itemID = 223781, fallbackIcon = "Interface\\Icons\\INV_Misc_EnchantedScroll" },
+	{ name = "Feast of the Midnight Masquerade", count = 20, quality = 3, itemID = 222733, fallbackIcon = "Interface\\Icons\\INV_Misc_Food_15" },
 }
 
 local SAMPLE_RECIPIENT_ITEMS = {
-	{ name = "Radiant Ruby", count = 2, quality = 3, itemID = 213455, fallbackIcon = "Interface\\Icons\\INV_Misc_Gem_Ruby_02" },
-	{ name = "Gleaming Shard", count = 10, quality = 3, itemID = 219952, fallbackIcon = "Interface\\Icons\\INV_Enchant_ShardBrilliantLarge" },
+	{ name = "Radiant Ruby", count = 20, quality = 3, itemID = 213455, fallbackIcon = "Interface\\Icons\\INV_Misc_Gem_Ruby_02" },
+	{ name = "Gleaming Shard", count = 999, quality = 3, itemID = 219952, fallbackIcon = "Interface\\Icons\\INV_Enchant_ShardBrilliantLarge" },
+	{ name = "Refulgent Crystal", count = 50, quality = 4, itemID = 219955, fallbackIcon = "Interface\\Icons\\INV_Enchant_ShardNexusLarge" },
+	{ name = "Null Stone", count = 15, quality = 4, itemID = 210939, fallbackIcon = "Interface\\Icons\\INV_Ore_FelIron" },
+	{ name = "Profaned Tinderbox", count = 100, quality = 3, itemID = 221758, fallbackIcon = "Interface\\Icons\\INV_Misc_EngGizmos_20" },
+	{ name = "Storm Dust", count = 999, quality = 2, itemID = 219946, fallbackIcon = "Interface\\Icons\\INV_Enchant_DustArcane" },
 }
 
-local SAMPLE_RECIPIENT_MONEY = 2500000000 -- 250,000g
+local MAX_GOLD_COPPER = 99999999999 -- 9,999,999g 99s 99c (WoW character gold cap)
+local SAMPLE_RECIPIENT_MONEY = MAX_GOLD_COPPER
+local DUMMY_TARGET_NAME = "Thunderwhisker-TwistingNether"
 
 local function ResolveSampleIcon(item)
 	if item.itemID and C_Item and type(C_Item.GetItemInfoInstant) == "function" then
@@ -162,29 +171,109 @@ local function PopulateTradeFramePreview(targetName, restricted)
 	end
 end
 
-local function PickSampleTradeTarget()
-	local trades = ns.Store and ns.Store:GetTrades() or {}
-	local counts = {}
-	local bestName = ""
-	local bestCount = 0
-
-	for i = 1, #trades do
-		local entry = trades[i]
-		if type(entry) == "table" and not entry.targetRestricted and type(entry.target) == "string" and entry.target ~= "" then
-			local key = entry.target:lower()
-			local c = (counts[key] or 0) + 1
-			counts[key] = c
-			if c > bestCount then
-				bestCount = c
-				bestName = entry.target
-			end
-		end
+local function BuildMockItemList(sourceList, countLimit)
+	local out = {}
+	local limit = math.min(#sourceList, countLimit or #sourceList)
+	for i = 1, limit do
+		local src = sourceList[i]
+		out[i] = {
+			slot = i,
+			name = src.name,
+			count = src.count,
+			quality = src.quality,
+			itemID = src.itemID,
+			icon = ResolveSampleIcon(src),
+		}
 	end
-
-	return bestName, bestCount
+	return out
 end
 
-local function OpenTradePreview(targetName, restricted)
+local function BuildDummyTrades(targetName)
+	local now = (ns.Compat and ns.Compat.GetServerTime()) or time()
+	local currentPlayer = (ns.Compat and ns.Compat:GetPlayerFullName()) or "Player-Kazzak"
+	if currentPlayer == "" then
+		currentPlayer = "Player-Kazzak"
+	end
+
+	return {
+		{
+			id = -1001,
+			timestamp = now - 720, -- 12m ago (triggers recent-trade heads-up banner)
+			status = "completed",
+			player = currentPlayer,
+			target = targetName,
+			zone = "City of Threads - Lower District",
+			playerMoney = MAX_GOLD_COPPER,
+			targetMoney = MAX_GOLD_COPPER,
+			playerItems = BuildMockItemList(SAMPLE_PLAYER_ITEMS, 6),
+			targetItems = BuildMockItemList(SAMPLE_RECIPIENT_ITEMS, 6),
+		},
+		{
+			id = -1002,
+			timestamp = now - (5 * 3600), -- 5h ago (alt character badge)
+			status = "completed",
+			player = "Shadowalt-TwistingNether",
+			target = targetName,
+			zone = "Nerub-ar Palace",
+			playerMoney = 0,
+			targetMoney = 2500000000, -- 250,000g
+			playerItems = {},
+			targetItems = BuildMockItemList(SAMPLE_RECIPIENT_ITEMS, 2),
+		},
+		{
+			id = -1003,
+			timestamp = now - (2 * 86400), -- 2d ago (cancelled trade with gold)
+			status = "cancelled",
+			reason = "cancelled",
+			player = currentPlayer,
+			target = targetName,
+			zone = "Dornogal",
+			playerMoney = 5000000000, -- 500,000g
+			targetMoney = 0,
+			playerItems = BuildMockItemList(SAMPLE_PLAYER_ITEMS, 1),
+			targetItems = {},
+		},
+		{
+			id = -1004,
+			timestamp = now - (5 * 86400), -- 5d ago (pure gold payout)
+			status = "completed",
+			player = currentPlayer,
+			target = targetName,
+			zone = "Valdrakken",
+			playerMoney = 12500000000, -- 1,250,000g
+			targetMoney = 0,
+			playerItems = {},
+			targetItems = {},
+		},
+		{
+			id = -1005,
+			timestamp = now - (14 * 86400), -- 14d ago (failed trade on alt)
+			status = "failed",
+			reason = "target_busy",
+			player = "Bankalt-Kazzak",
+			target = targetName,
+			zone = "Orgrimmar",
+			playerMoney = 0,
+			targetMoney = 0,
+			playerItems = {},
+			targetItems = {},
+		},
+		{
+			id = -1006,
+			timestamp = now - (45 * 86400), -- 45d ago (outside 30d window)
+			status = "completed",
+			player = currentPlayer,
+			target = targetName,
+			zone = "Dornogal",
+			playerMoney = 0,
+			targetMoney = 7500000000, -- 750,000g
+			playerItems = BuildMockItemList(SAMPLE_PLAYER_ITEMS, 3),
+			targetItems = {},
+		},
+	}
+end
+
+local function OpenTradePreview(targetName, restricted, mockTrades, autoExpandId)
 	local inCombat = ns.Secrets and ns.Secrets.IsInCombatLockdown()
 	if not inCombat and TradeFrame and type(ShowUIPanel) == "function" then
 		if not tradeHideHooked then
@@ -205,7 +294,7 @@ local function OpenTradePreview(targetName, restricted)
 		end
 	end
 
-	return ns.TradePanel:ShowPreview(targetName, restricted)
+	return ns.TradePanel:ShowPreview(targetName, restricted, mockTrades, autoExpandId)
 end
 
 local function CloseTradePreview()
@@ -254,13 +343,10 @@ subcommands.trade = function(rest)
 		return
 	end
 
-	local sampleName, sampleCount = PickSampleTradeTarget()
-	if sampleName == "" then
-		sampleName = "TestBuyer-Kazzak"
-	end
-	local shown = OpenTradePreview(sampleName, false)
+	local dummyTrades = BuildDummyTrades(DUMMY_TARGET_NAME)
+	local shown = OpenTradePreview(DUMMY_TARGET_NAME, false, dummyTrades, dummyTrades[1].id)
 	if shown then
-		ns.Print(string.format("Previewing Trade panel for %s (%d trade(s)). Press Esc or type /bttest trade to close.", sampleName, sampleCount))
+		ns.Print(string.format("Previewing Trade panel with %d dummy trade(s) for %s (stress test). Press Esc or type /bttest trade to close.", #dummyTrades, DUMMY_TARGET_NAME))
 	else
 		ns.Print("Trade window opened, but 'Show Trade panel while trading' is disabled in Settings.")
 	end
